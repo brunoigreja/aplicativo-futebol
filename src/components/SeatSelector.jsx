@@ -1,8 +1,11 @@
 import React, { useState } from 'react';
 import { Compass, Crosshair, Eye, ChevronUp, ChevronDown } from 'lucide-react';
-import { SECTORS, SEATS } from '../data/seats';
+import { SECTORS as DEFAULT_SECTORS, SEATS as DEFAULT_SEATS } from '../data/seats';
 
 export default function SeatSelector({
+  stadium,
+  sectors = DEFAULT_SECTORS,
+  seats = DEFAULT_SEATS,
   selectedSeat,
   onSelectSeat,
   onResetLook,
@@ -14,13 +17,13 @@ export default function SeatSelector({
 
   const handleSectorSelect = (sectorId) => {
     setActiveSectorTab(sectorId);
-    const firstInSector = SEATS.find((s) => s.setor === sectorId);
+    const firstInSector = seats.find((s) => s.setor === sectorId);
     if (firstInSector && selectedSeat.setor !== sectorId) {
       onSelectSeat(firstInSector);
     }
   };
 
-  const visibleSeats = SEATS.filter((s) => s.setor === activeSectorTab);
+  const visibleSeats = seats.filter((s) => s.setor === activeSectorTab);
 
   return (
     <section className={`seat-panel ${expanded ? 'is-open' : 'is-collapsed'}`} aria-label="Seletor de assentos">
@@ -32,7 +35,7 @@ export default function SeatSelector({
           aria-expanded={expanded}
         >
           <Compass size={16} />
-          <span>Morumbis • Setores</span>
+          <span>{stadium?.shortName || 'Estádio'} • Setores</span>
           <span className="seat-current-chip">{selectedSeat.nome}</span>
           {expanded ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
         </button>
@@ -101,16 +104,16 @@ export default function SeatSelector({
               type="button"
               className={`map-sector map-sul ${activeSectorTab === 'Sul' ? 'is-active' : ''}`}
               onClick={() => handleSectorSelect('Sul')}
-              title="Arquibancada Sul - Torcida Tricolor"
+              title={`Arquibancada Sul - Torcida ${stadium?.match?.home?.shortName || 'Mandante'}`}
             >
-              Sul (SPFC)
+              Sul ({stadium?.match?.home?.shortName || 'Casa'})
             </button>
           </div>
 
           {/* Lista de setores e pontos de vista */}
           <div className="seat-list-area">
             <div className="sector-tabs" role="tablist">
-              {SECTORS.map((sector) => (
+              {sectors.map((sector) => (
                 <button
                   key={sector.id}
                   type="button"
@@ -129,7 +132,7 @@ export default function SeatSelector({
             <div className="seat-cards">
               {visibleSeats.map((seat) => {
                 const isSelected = seat.id === selectedSeat.id;
-                const sectorMeta = SECTORS.find((sec) => sec.id === seat.setor);
+                const sectorMeta = sectors.find((sec) => sec.id === seat.setor);
                 return (
                   <button
                     key={seat.id}

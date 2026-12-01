@@ -1,42 +1,8 @@
 /**
- * Estado inicial da partida no Morumbis (São Paulo FC) e gerador de eventos simulados.
+ * Estado inicial da partida e gerador de eventos simulados, adaptados ao estádio escolhido no mapa.
  */
 
-export const TEAMS = {
-  home: {
-    name: 'São Paulo',
-    shortName: 'SPFC',
-    color: '#dc2626',
-    secondaryColor: '#0f172a',
-    sector: 'Sul',
-  },
-  away: {
-    name: 'Palmeiras',
-    shortName: 'PAL',
-    color: '#16a34a',
-    secondaryColor: '#065f46',
-    sector: 'Norte',
-  },
-};
-
-const HOME_PLAYERS = [
-  'Lucas Moura',
-  'Jonathan Calleri',
-  'Luciano',
-  'Oscar',
-  'Pablo Maia',
-  'Ferreirinha',
-  'Arboleda',
-];
-
-const AWAY_PLAYERS = [
-  'Estêvão',
-  'Raphael Veiga',
-  'Flaco López',
-  'Maurício',
-  'Richard Ríos',
-  'Gustavo Gómez',
-];
+import { STADIUMS } from './stadiums';
 
 const CORNER_LOCATIONS = [
   { label: 'Escanteio Sul-Leste', position: [34, 0.15, 52.5], sector: 'Sul' },
@@ -49,21 +15,41 @@ function pickRandom(list) {
   return list[Math.floor(Math.random() * list.length)];
 }
 
-export function createInitialMatchState() {
+export function createInitialMatchState(stadium = STADIUMS[0]) {
+  const home = stadium.match.home;
+  const away = stadium.match.away;
+
   return {
-    teams: TEAMS,
-    score: {
-      home: 0,
-      away: 0,
+    stadiumId: stadium.id,
+    stadiumName: stadium.shortName,
+    teams: {
+      home: {
+        name: home.name,
+        shortName: home.shortName,
+        color: home.color,
+        players: home.players,
+        sector: 'Sul',
+      },
+      away: {
+        name: away.name,
+        shortName: away.shortName,
+        color: away.color,
+        players: away.players,
+        sector: 'Norte',
+      },
     },
-    elapsedSeconds: 0,
-    isRunning: false,
+    score: {
+      home: stadium.match.initialScore?.home ?? 0,
+      away: stadium.match.initialScore?.away ?? 0,
+    },
+    elapsedSeconds: stadium.match.initialClockSeconds ?? 0,
+    isRunning: Boolean(stadium.match.isLive),
     speed: 5,
     autoEvents: true,
     stats: {
-      possessionHome: 55,
+      possessionHome: 54,
       shotsHome: 4,
-      shotsAway: 2,
+      shotsAway: 3,
       cornersHome: 2,
       cornersAway: 1,
       yellowCardsHome: 0,
@@ -71,13 +57,13 @@ export function createInitialMatchState() {
     },
     events: [
       {
-        id: 'evt-init',
-        minute: 0,
+        id: `evt-init-${stadium.id}`,
+        minute: Math.floor((stadium.match.initialClockSeconds ?? 0) / 60),
         type: 'kickoff',
         team: null,
         icon: '🏟️',
-        title: 'Morumbis Lotado',
-        description: 'Tudo pronto no Cícero Pompeu de Toledo para o Choque-Rei!',
+        title: `${stadium.shortName} • ${stadium.city}`,
+        description: `${home.name} × ${away.name} (${stadium.match.competition}).`,
         sector: 'Sul',
         scenePosition: [0, 0.5, 0],
       },
@@ -104,14 +90,15 @@ export function formatMatchClock(elapsedSeconds) {
 
 export function createMatchEvent(type, currentState, forcedTeam = null) {
   const minute = Math.max(1, Math.floor(currentState.elapsedSeconds / 60));
-  const team = forcedTeam || (Math.random() < 0.56 ? 'home' : 'away');
-  const teamInfo = TEAMS[team];
-  const player = team === 'home' ? pickRandom(HOME_PLAYERS) : pickRandom(AWAY_PLAYERS);
+  const team = forcedTeam || (Math.random() < 0.55 ? 'home' : 'away');
+  const { teams, stadiumName } = currentState;
+  const teamInfo = teams[team];
+  const player = pickRandom(teamInfo.players || ['Jogador']);
   const id = `evt-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
   switch (type) {
     case 'goal_home': {
-      const scorer = pickRandom(HOME_PLAYERS);
+      const scorer = pickRandom(teams.home.players || ['Atacante']);
       return {
         event: {
           id,
@@ -119,11 +106,11 @@ export function createMatchEvent(type, currentState, forcedTeam = null) {
           type: 'goal',
           team: 'home',
           icon: '⚽',
-          title: `Gol do São Paulo!`,
-          description: `${scorer} marca e incendeia a Arquibancada Sul do Morumbis!`,
+          title: `Gol — ${teams.home.name}!`,
+          description: `${scorer} marca e explode a Arquibancada Sul no ${stadiumName}!`,
           sector: 'Sul',
           scenePosition: [0, 2.5, 52.5],
-          alertColor: '#dc2626',
+          alertColor: teams.home.color,
         },
         scoreDelta: { home: 1, away: 0 },
         statsDelta: { shotsHome: 1, possessionHomeShift: 2 },
@@ -131,7 +118,7 @@ export function createMatchEvent(type, currentState, forcedTeam = null) {
     }
 
     case 'goal_away': {
-      const scorer = pickRandom(AWAY_PLAYERS);
+      const scorer = pickRandom(teams.away.players || ['Atacante']);
       return {
         event: {
           id,
@@ -139,11 +126,11 @@ export function createMatchEvent(type, currentState, forcedTeam = null) {
           type: 'goal',
           team: 'away',
           icon: '⚽',
-          title: `Gol — ${TEAMS.away.name}`,
+          title: `Gol — ${teams.away.name}`,
           description: `${scorer} balança a rede no Gol Norte.`,
           sector: 'Norte',
           scenePosition: [0, 2.5, -52.5],
-          alertColor: '#16a34a',
+          alertColor: teams.away.color,
         },
         scoreDelta: { home: 0, away: 1 },
         statsDelta: { shotsAway: 1, possessionHomeShift: -2 },
@@ -186,7 +173,7 @@ export function createMatchEvent(type, currentState, forcedTeam = null) {
           description: `${teamInfo.name} cobra pela ${cornerSpot.label}.`,
           sector: cornerSpot.sector,
           scenePosition: cornerSpot.position,
-          alertColor: team === 'home' ? '#ef4444' : '#22c55e',
+          alertColor: teamInfo.color,
         },
         scoreDelta: { home: 0, away: 0 },
         statsDelta:
@@ -197,8 +184,9 @@ export function createMatchEvent(type, currentState, forcedTeam = null) {
     }
 
     case 'substitution': {
-      const outPlayer = team === 'home' ? pickRandom(HOME_PLAYERS) : pickRandom(AWAY_PLAYERS);
-      let inPlayer = team === 'home' ? pickRandom(HOME_PLAYERS) : pickRandom(AWAY_PLAYERS);
+      const pool = teamInfo.players || ['Jogador 1', 'Jogador 2'];
+      const outPlayer = pickRandom(pool);
+      let inPlayer = pickRandom(pool);
       if (inPlayer === outPlayer) {
         inPlayer = `${outPlayer.split(' ')[0]} Jr.`;
       }

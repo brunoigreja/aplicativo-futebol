@@ -1,14 +1,5 @@
 /**
- * Configuração dos setores e assentos do Estádio Morumbis (São Paulo FC).
- *
- * Sistema de coordenadas (1 unidade ≈ 1 metro):
- * - Gramado: X ∈ [-34, 34] (68m), Z ∈ [-52.5, 52.5] (105m), Y = 0
- * - Pista perimetral terracota característica do Morumbis ao redor do gramado
- * - Anel contínuo em 3 níveis (Térrea, Intermediária/Camarote, Arquibancada Superior)
- * - Setor Sul (+Z): Arquibancada Sul — Torcida Tricolor
- * - Setor Norte (-Z): Arquibancada Norte — Gol Norte / Visitante
- * - Setor Leste (+X): Cadeira e Arquibancada Leste (Central)
- * - Setor Oeste (-X): Camarote Morumbis, Tribuna e Bancos de Reservas
+ * Configuração dos setores e assentos 3D, adaptável dinamicamente ao estádio selecionado no mapa.
  */
 
 export const SECTORS = [
@@ -16,7 +7,7 @@ export const SECTORS = [
     id: 'Sul',
     label: 'Arquibancada Sul',
     shortLabel: 'Sul',
-    description: 'Torcida Tricolor',
+    description: 'Torcida Mandante',
     color: '#dc2626',
   },
   {
@@ -48,7 +39,7 @@ export const SEATS = [
     nome: 'Leste - Cadeira Intermediária',
     setor: 'Leste',
     nivel: 'Intermediária',
-    descricao: 'Visão clássica na linha do meio-campo no anel intermediário do Morumbis.',
+    descricao: 'Visão clássica na linha do meio-campo no anel intermediário.',
     posicao: [60, 11.2, 0],
     alvo: [0, 0.5, 0],
     fov: 50,
@@ -58,17 +49,17 @@ export const SEATS = [
     nome: 'Leste - Arquibancada Superior',
     setor: 'Leste',
     nivel: 'Superior',
-    descricao: 'Visão panorâmica de todo o gramado e da pista terracota.',
+    descricao: 'Visão tática panorâmica de todo o gramado e das arquibancadas.',
     posicao: [74, 21.2, 12],
     alvo: [0, 0, 0],
     fov: 50,
   },
   {
     id: 'sul-arquibancada',
-    nome: 'Sul - Arquibancada Tricolor',
+    nome: 'Sul - Arquibancada Mandante',
     setor: 'Sul',
     nivel: 'Superior',
-    descricao: 'O coração da festa tricolor atrás do gol sul do Morumbis.',
+    descricao: 'Setor atrás do gol sul com a festa da torcida mandante.',
     posicao: [0, 20.5, 89],
     alvo: [0, 0.5, 4],
     fov: 52,
@@ -78,7 +69,7 @@ export const SEATS = [
     nome: 'Sul - Cadeira Térrea',
     setor: 'Sul',
     nivel: 'Térrea',
-    descricao: 'Pertinho da meta sul e da pista olímpica do estádio.',
+    descricao: 'Pertinho da meta sul e da borda do gramado.',
     posicao: [0, 5.2, 66],
     alvo: [0, 1.2, -10],
     fov: 56,
@@ -88,17 +79,17 @@ export const SEATS = [
     nome: 'Curva Sudeste - Anel Médio',
     setor: 'Sul',
     nivel: 'Intermediária',
-    descricao: 'Perspectiva em curva característica do anel oval do Morumbis.',
+    descricao: 'Perspectiva diagonal privilegiada na curva sudeste.',
     posicao: [51.8, 11.4, 67.8],
     alvo: [0, 0.5, 4],
     fov: 52,
   },
   {
     id: 'oeste-camarote',
-    nome: 'Oeste - Camarote Morumbis',
+    nome: 'Oeste - Camarote VIP',
     setor: 'Oeste',
     nivel: 'Camarote',
-    descricao: 'Tribuna VIP oeste acima dos bancos de reservas.',
+    descricao: 'Tribuna elevada oeste acima dos bancos de reservas.',
     posicao: [-59, 11.5, 0],
     alvo: [0, 0.5, 0],
     fov: 48,
@@ -108,17 +99,17 @@ export const SEATS = [
     nome: 'Oeste - Beira do Gramado',
     setor: 'Oeste',
     nivel: 'Térrea',
-    descricao: 'À altura da área técnica do São Paulo e dos túneis de acesso.',
+    descricao: 'À altura da área técnica e dos bancos de reservas.',
     posicao: [-46.5, 3.8, -10],
     alvo: [2, 1.2, 0],
     fov: 58,
   },
   {
     id: 'norte-visitante',
-    nome: 'Norte - Arquibancada Norte',
+    nome: 'Norte - Setor Visitante',
     setor: 'Norte',
     nivel: 'Superior',
-    descricao: 'Anel superior atrás do gol norte, próximo ao setor visitante.',
+    descricao: 'Anel superior atrás do gol norte, setor visitante.',
     posicao: [0, 20.0, -88],
     alvo: [0, 0.5, -4],
     fov: 52,
@@ -126,3 +117,81 @@ export const SEATS = [
 ];
 
 export const DEFAULT_SEAT_ID = 'leste-intermediaria';
+
+export function getSectorsForStadium(stadium) {
+  const homeColor = stadium?.visual?.accentColor || '#dc2626';
+  const awayColor = stadium?.match?.away?.color || '#64748b';
+  const homeShort = stadium?.match?.home?.shortName || 'Casa';
+  const awayShort = stadium?.match?.away?.shortName || 'Visitante';
+
+  return [
+    {
+      id: 'Sul',
+      label: 'Arquibancada Sul',
+      shortLabel: 'Sul',
+      description: `Torcida ${homeShort}`,
+      color: homeColor,
+    },
+    {
+      id: 'Leste',
+      label: 'Setor Leste',
+      shortLabel: 'Leste',
+      description: 'Cadeiras Centrais',
+      color: homeColor,
+    },
+    {
+      id: 'Oeste',
+      label: 'Setor Oeste',
+      shortLabel: 'Oeste',
+      description: 'Camarotes & Tribuna',
+      color: '#f8fafc',
+    },
+    {
+      id: 'Norte',
+      label: 'Arquibancada Norte',
+      shortLabel: 'Norte',
+      description: `Visitante (${awayShort})`,
+      color: awayColor,
+    },
+  ];
+}
+
+export function getSeatsForStadium(stadium) {
+  const homeName = stadium?.match?.home?.name || 'Mandante';
+  const awayName = stadium?.match?.away?.name || 'Visitante';
+
+  return SEATS.map((seat) => {
+    const pos = seat.posicao;
+
+    if (seat.id === 'sul-arquibancada') {
+      return {
+        ...seat,
+        nome: `Sul - Arquibancada ${stadium?.match?.home?.shortName || 'Casa'}`,
+        descricao: `Coração da torcida do ${homeName} atrás do gol sul no ${stadium?.shortName || 'estádio'}.`,
+        posicao: pos,
+      };
+    }
+
+    if (seat.id === 'norte-visitante') {
+      return {
+        ...seat,
+        nome: `Norte - Setor ${stadium?.match?.away?.shortName || 'Visitante'}`,
+        descricao: `Anel superior atrás do gol norte reservado para o ${awayName}.`,
+        posicao: pos,
+      };
+    }
+
+    if (seat.id === 'oeste-camarote') {
+      return {
+        ...seat,
+        nome: `Oeste - Camarote ${stadium?.shortName || 'VIP'}`,
+        posicao: pos,
+      };
+    }
+
+    return {
+      ...seat,
+      posicao: pos,
+    };
+  });
+}

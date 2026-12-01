@@ -1,10 +1,16 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { DEFAULT_SEAT_ID, SEATS } from './data/seats';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  DEFAULT_SEAT_ID,
+  getSeatsForStadium,
+  getSectorsForStadium,
+} from './data/seats';
+import { STADIUMS } from './data/stadiums';
 import {
   createInitialMatchState,
   createMatchEvent,
   pickRandomAutoEventType,
 } from './data/initialMatch';
+import BrazilStadiumMap from './components/BrazilStadiumMap';
 import StadiumScene from './components/StadiumScene';
 import SeatSelector from './components/SeatSelector';
 import LiveHud from './components/LiveHud';
@@ -13,10 +19,22 @@ import MatchSimulator from './components/MatchSimulator';
 const MAX_MATCH_SECONDS = 94 * 60;
 
 export default function App() {
-  const [selectedSeat, setSelectedSeat] = useState(
-    () => SEATS.find((seat) => seat.id === DEFAULT_SEAT_ID) || SEATS[0]
+  const [activeStadium, setActiveStadium] = useState(null);
+
+  const stadiumSectors = useMemo(
+    () => getSectorsForStadium(activeStadium || STADIUMS[0]),
+    [activeStadium]
   );
-  const [matchState, setMatchState] = useState(() => createInitialMatchState());
+
+  const stadiumSeats = useMemo(
+    () => getSeatsForStadium(activeStadium || STADIUMS[0]),
+    [activeStadium]
+  );
+
+  const [selectedSeat, setSelectedSeat] = useState(
+    () => stadiumSeats.find((seat) => seat.id === DEFAULT_SEAT_ID) || stadiumSeats[0]
+  );
+  const [matchState, setMatchState] = useState(() => createInitialMatchState(STADIUMS[0]));
   const [resetLookSignal, setResetLookSignal] = useState(0);
   const [debugMode, setDebugMode] = useState(false);
   const [cameraDebug, setCameraDebug] = useState(null);
@@ -72,9 +90,28 @@ export default function App() {
     [applyEventToState, scheduleAlertClear]
   );
 
-  // Loop de simulação do relógio e eventos automáticos
+  // Entrada em um estádio a partir do mapa do Brasil
+  const handleEnterStadium = useCallback((stadium) => {
+    if (alertTimeoutRef.current) clearTimeout(alertTimeoutRef.current);
+    const nextSeats = getSeatsForStadium(stadium);
+    const defaultSeat = nextSeats.find((s) => s.id === DEFAULT_SEAT_ID) || nextSeats[0];
+
+    setActiveStadium(stadium);
+    setSelectedSeat(defaultSeat);
+    setMatchState(createInitialMatchState(stadium));
+    nextAutoEventSecRef.current = (stadium.match.initialClockSeconds ?? 0) + 180;
+    setResetLookSignal((c) => c + 1);
+  }, []);
+
+  const handleBackToMap = useCallback(() => {
+    if (alertTimeoutRef.current) clearTimeout(alertTimeoutRef.current);
+    setMatchState((prev) => ({ ...prev, isRunning: false, activeAlert: null }));
+    setActiveStadium(null);
+  }, []);
+
+  // Loop de simulação do relógio e eventos automáticos quando dentro de um estádio
   useEffect(() => {
-    if (!matchState.isRunning) return undefined;
+    if (!activeStadium || !matchState.isRunning) return undefined;
 
     const interval = setInterval(() => {
       let autoEventTriggered = false;
@@ -106,7 +143,7 @@ export default function App() {
     }, 200);
 
     return () => clearInterval(interval);
-  }, [matchState.isRunning, applyEventToState, scheduleAlertClear]);
+  }, [activeStadium, matchState.isRunning, applyEventToState, scheduleAlertClear]);
 
   useEffect(() => {
     return () => {
@@ -120,7 +157,14 @@ export default function App() {
     setMatchState((prev) => {
       if (prev.elapsedSeconds >= MAX_MATCH_SECONDS) {
         nextAutoEventSecRef.current = 180;
-        return { ...createInitialMatchState(), isRunning: true, speed: prev.speed, autoEvents: prev.autoEvents };
+        return {
+          ...createInitialMatchState(activeStadium || STADIUMS[0]),
+          elapsedSeconds: 0,
+          score: { home: 0, away: 0 },
+          isRunning: true,
+          speed: prev.speed,
+          autoEvents: prev.autoEvents,
+        };
       }
       return { ...prev, isRunning: !prev.isRunning };
     });
@@ -128,8 +172,9 @@ export default function App() {
 
   const handleResetMatch = () => {
     if (alertTimeoutRef.current) clearTimeout(alertTimeoutRef.current);
-    nextAutoEventSecRef.current = 180;
-    setMatchState(createInitialMatchState());
+    const stadium = activeStadium || STADIUMS[0];
+    nextAutoEventSecRef.current = (stadium.match.initialClockSeconds ?? 0) + 180;
+    setMatchState(createInitialMatchState(stadium));
   };
 
   const handleChangeSpeed = (speed) => {
@@ -148,9 +193,14 @@ export default function App() {
     setDebugMode((prev) => !prev);
   };
 
+  if (!activeStadium) {
+    return <BrazilStadiumMap onSelectStadium={handleEnterStadium} />;
+  }
+
   return (
     <main className="app-shell">
       <StadiumScene
+        stadium={activeStadium}
         selectedSeat={selectedSeat}
         matchState={matchState}
         resetLookSignal={resetLookSignal}
@@ -159,10 +209,12 @@ export default function App() {
       />
 
       <LiveHud
+        stadium={activeStadium}
         matchState={matchState}
         selectedSeat={selectedSeat}
         debugMode={debugMode}
         cameraDebug={cameraDebug}
+        onBackToMap={handleBackToMap}
       />
 
       <MatchSimulator
@@ -175,6 +227,9 @@ export default function App() {
       />
 
       <SeatSelector
+        stadium={activeStadium}
+        sectors={stadiumSectors}
+        seats={stadiumSeats}
         selectedSeat={selectedSeat}
         onSelectSeat={setSelectedSeat}
         onResetLook={handleResetLook}

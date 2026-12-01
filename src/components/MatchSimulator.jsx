@@ -79,10 +79,10 @@ export default function MatchSimulator({
             <span className="sim-label">Disparar Evento Manual</span>
             <div className="sim-events-grid">
               <button type="button" className="sim-evt-btn goal-home" onClick={() => onTriggerEvent('goal_home')}>
-                ⚽ Gol São Paulo
+                ⚽ Gol {matchState.teams.home.shortName}
               </button>
               <button type="button" className="sim-evt-btn goal-away" onClick={() => onTriggerEvent('goal_away')}>
-                ⚽ Gol Visitante
+                ⚽ Gol {matchState.teams.away.shortName}
               </button>
               <button type="button" className="sim-evt-btn" onClick={() => onTriggerEvent('corner')}>
                 🚩 Escanteio

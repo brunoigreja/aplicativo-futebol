@@ -46,21 +46,22 @@ function createPitchGrassTexture() {
 /**
  * Cria textura para a pista perimetral terracota característica do Morumbis.
  */
-function createTrackTexture() {
+function createTrackTexture(trackColor = '#8f3929', showLanes = true) {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 512;
   const ctx = canvas.getContext('2d');
 
-  ctx.fillStyle = '#8f3929';
+  ctx.fillStyle = trackColor;
   ctx.fillRect(0, 0, 512, 512);
 
-  // Linhas sutis das raias olímpicas
-  ctx.strokeStyle = 'rgba(248, 250, 252, 0.25)';
-  ctx.lineWidth = 3;
-  for (let i = 1; i <= 5; i++) {
-    const pad = i * 16;
-    ctx.strokeRect(pad, pad, 512 - pad * 2, 512 - pad * 2);
+  if (showLanes) {
+    ctx.strokeStyle = 'rgba(248, 250, 252, 0.25)';
+    ctx.lineWidth = 3;
+    for (let i = 1; i <= 5; i++) {
+      const pad = i * 16;
+      ctx.strokeRect(pad, pad, 512 - pad * 2, 512 - pad * 2);
+    }
   }
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -71,7 +72,7 @@ function createTrackTexture() {
 /**
  * Cria textura para placas de identificação dos setores do Morumbis.
  */
-function createSectorSignTexture(title, subtitle, accentColor) {
+function createSectorSignTexture(title, subtitle, accentColor, palette = ['#dc2626', '#f8fafc', '#0f172a']) {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 128;
@@ -80,12 +81,12 @@ function createSectorSignTexture(title, subtitle, accentColor) {
   ctx.fillStyle = '#090d16';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // Faixa tricolor no topo da placa
-  ctx.fillStyle = '#dc2626';
+  // Faixa de cores do estádio no topo da placa
+  ctx.fillStyle = palette[0] || '#dc2626';
   ctx.fillRect(0, 0, canvas.width / 3, 10);
-  ctx.fillStyle = '#f8fafc';
+  ctx.fillStyle = palette[1] || '#f8fafc';
   ctx.fillRect(canvas.width / 3, 0, canvas.width / 3, 10);
-  ctx.fillStyle = '#0f172a';
+  ctx.fillStyle = palette[2] || '#0f172a';
   ctx.fillRect((canvas.width / 3) * 2, 0, canvas.width / 3, 10);
 
   ctx.fillStyle = accentColor;
@@ -109,13 +110,15 @@ function createSectorSignTexture(title, subtitle, accentColor) {
 /**
  * Desenha o conteúdo do Telão 3D do Morumbis em um Canvas2D.
  */
-function drawScoreboardCanvas(canvas, matchState) {
+function drawScoreboardCanvas(canvas, matchState, stadium) {
   const ctx = canvas.getContext('2d');
   const w = canvas.width;
   const h = canvas.height;
   const { teams, score, elapsedSeconds, activeAlert } = matchState;
   const clock = formatMatchClock(elapsedSeconds);
   const period = getMatchPeriod(elapsedSeconds);
+  const accent = stadium?.visual?.accentColor || teams.home.color || '#dc2626';
+  const telaoTitle = stadium?.visual?.telaoTitle || 'ESTÁDIO 3D';
 
   const bg = ctx.createLinearGradient(0, 0, 0, h);
   bg.addColorStop(0, '#09090b');
@@ -123,28 +126,25 @@ function drawScoreboardCanvas(canvas, matchState) {
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, w, h);
 
-  // Moldura LED tricolor
-  ctx.strokeStyle = activeAlert ? activeAlert.alertColor || '#dc2626' : '#dc2626';
+  // Moldura LED
+  ctx.strokeStyle = activeAlert ? activeAlert.alertColor || accent : accent;
   ctx.lineWidth = 10;
   ctx.strokeRect(5, 5, w - 10, h - 10);
 
-  // Cabeçalho Morumbis
+  // Cabeçalho do estádio
   ctx.fillStyle = '#111827';
   ctx.fillRect(24, 20, w - 48, 56);
 
-  // Pequena barra tricolor no cabeçalho
-  ctx.fillStyle = '#dc2626';
-  ctx.fillRect(36, 32, 10, 32);
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(46, 32, 10, 32);
-  ctx.fillStyle = '#09090b';
-  ctx.fillRect(56, 32, 10, 32);
+  ctx.fillStyle = teams.home.color;
+  ctx.fillRect(36, 32, 16, 32);
+  ctx.fillStyle = teams.away.color;
+  ctx.fillRect(54, 32, 10, 32);
 
   ctx.fillStyle = '#f8fafc';
   ctx.font = 'bold 26px system-ui, -apple-system, Segoe UI, sans-serif';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText('MORUMBIS • AO VIVO', 80, 48);
+  ctx.fillText(`${telaoTitle} • AO VIVO`, 80, 48);
 
   ctx.fillStyle = matchState.isRunning ? '#ef4444' : '#94a3b8';
   ctx.textAlign = 'right';
@@ -152,13 +152,9 @@ function drawScoreboardCanvas(canvas, matchState) {
 
   const midY = 178;
 
-  // Time Casa (São Paulo)
-  ctx.fillStyle = '#dc2626';
-  ctx.fillRect(44, midY - 48, 8, 96);
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(52, midY - 48, 6, 96);
-  ctx.fillStyle = '#09090b';
-  ctx.fillRect(58, midY - 48, 6, 96);
+  // Time Casa
+  ctx.fillStyle = teams.home.color;
+  ctx.fillRect(44, midY - 48, 18, 96);
 
   ctx.fillStyle = '#f8fafc';
   ctx.font = 'bold 52px system-ui, -apple-system, Segoe UI, sans-serif';
@@ -193,7 +189,7 @@ function drawScoreboardCanvas(canvas, matchState) {
 
   // Faixa de evento / ticker
   const latestEvent = activeAlert || matchState.events[0];
-  ctx.fillStyle = activeAlert ? activeAlert.alertColor || '#dc2626' : '#1f2937';
+  ctx.fillStyle = activeAlert ? activeAlert.alertColor || accent : '#1f2937';
   ctx.fillRect(24, h - 86, w - 48, 62);
 
   ctx.fillStyle = '#ffffff';
@@ -201,14 +197,14 @@ function drawScoreboardCanvas(canvas, matchState) {
   ctx.textAlign = 'center';
   const bannerText = latestEvent
     ? `${latestEvent.icon}  ${latestEvent.title.toUpperCase()} (${latestEvent.minute}')`
-    : 'ESTÁDIO CÍCERO POMPEU DE TOLEDO';
+    : stadium?.name?.toUpperCase() || 'ESTÁDIO 3D';
   ctx.fillText(bannerText, w / 2, h - 54);
 }
 
 /**
- * Telão 3D do Morumbis (Norte e Sul sincronizados).
+ * Telão 3D sincronizado (Norte e Sul).
  */
-function StadiumScoreboard3D({ position, rotationY, matchState }) {
+function StadiumScoreboard3D({ position, rotationY, matchState, stadium }) {
   const { canvas, texture } = useMemo(() => {
     const c = document.createElement('canvas');
     c.width = 1024;
@@ -219,16 +215,16 @@ function StadiumScoreboard3D({ position, rotationY, matchState }) {
     return { canvas: c, texture: t };
   }, []);
 
-  const scoreKey = `${matchState.score.home}-${matchState.score.away}-${Math.floor(
+  const scoreKey = `${stadium?.id}-${matchState.score.home}-${matchState.score.away}-${Math.floor(
     matchState.elapsedSeconds
   )}-${matchState.isRunning}-${matchState.activeAlert?.id || ''}-${
     matchState.events[0]?.id || ''
   }`;
 
   useEffect(() => {
-    drawScoreboardCanvas(canvas, matchState);
+    drawScoreboardCanvas(canvas, matchState, stadium);
     texture.needsUpdate = true;
-  }, [canvas, texture, scoreKey, matchState]);
+  }, [canvas, texture, scoreKey, matchState, stadium]);
 
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
@@ -259,11 +255,20 @@ function StadiumScoreboard3D({ position, rotationY, matchState }) {
 }
 
 /**
- * Gramado oficial, pista terracota do Morumbis, traves, bancos de reservas e painéis LED.
+ * Gramado oficial, pista/entorno configurável por estádio, traves, bancos de reservas e painéis LED.
  */
-function FootballPitch({ alertColor }) {
+function FootballPitch({ alertColor, stadium }) {
+  const trackColor = stadium?.visual?.trackColor || '#8f3929';
+  const hasTrack = stadium?.visual?.hasTrack ?? true;
+  const homeColor = stadium?.match?.home?.color || '#dc2626';
+  const awayColor = stadium?.match?.away?.color || '#16a34a';
+  const accentColor = stadium?.visual?.accentColor || homeColor;
+
   const grassTexture = useMemo(() => createPitchGrassTexture(), []);
-  const trackTexture = useMemo(() => createTrackTexture(), []);
+  const trackTexture = useMemo(
+    () => createTrackTexture(trackColor, hasTrack),
+    [trackColor, hasTrack]
+  );
 
   const lineMat = useMemo(
     () =>
@@ -361,7 +366,7 @@ function FootballPitch({ alertColor }) {
     [HALF_W, HALF_L],
   ];
 
-  const ledBoardColor = alertColor || '#dc2626';
+  const ledBoardColor = alertColor || accentColor;
 
   return (
     <group>
@@ -434,7 +439,7 @@ function FootballPitch({ alertColor }) {
           </mesh>
           <mesh position={[0.2, 2.05, 0]}>
             <boxGeometry args={[2.1, 0.14, 8.6]} />
-            <meshStandardMaterial color={idx === 0 ? '#dc2626' : '#16a34a'} roughness={0.4} />
+            <meshStandardMaterial color={idx === 0 ? homeColor : awayColor} roughness={0.4} />
           </mesh>
         </group>
       ))}
@@ -464,25 +469,28 @@ function FootballPitch({ alertColor }) {
  * Perfil transversal em 3 anéis do Morumbis (Térrea, Intermediária e Arquibancada Superior).
  * Reutilizado tanto pelos setores retos quanto pelas cunhas das 4 curvas.
  */
-function MorumbisTierSlice({ width, showTricolorSeats = true, showPillars = false }) {
+function MorumbisTierSlice({
+  width,
+  showTricolorSeats = true,
+  showPillars = false,
+  seatPalette = ['#dc2626', '#f8fafc', '#18181b'],
+  concreteColor = '#cbd5e1',
+  hasRoof = false,
+  roofColor = '#e2e8f0',
+}) {
   const lowerRows = 4; // z: 1.0 -> 7.6, y: 2.2 -> 5.5
   const midRows = 5; // z: 10.2 -> 19.0, y: 7.2 -> 12.2
   const upperRows = 6; // z: 21.8 -> 33.8, y: 14.5 -> 23.0
 
-  // Padrão tricolor das fileiras (vermelho, branco, preto)
-  const getTricolor = (idx) => {
-    const mod = idx % 3;
-    if (mod === 0) return '#dc2626';
-    if (mod === 1) return '#f8fafc';
-    return '#18181b';
-  };
+  // Padrão de cores das fileiras do estádio selecionado
+  const getSeatColor = (idx) => seatPalette[idx % seatPalette.length] || '#dc2626';
 
   return (
     <group>
       {/* Mureta frontal em concreto */}
       <mesh position={[0, 1.05, 0]} receiveShadow castShadow>
         <boxGeometry args={[width, 2.1, 1.0]} />
-        <meshStandardMaterial color="#cbd5e1" roughness={0.85} />
+        <meshStandardMaterial color={concreteColor} roughness={0.85} />
       </mesh>
 
       {/* Anel 1: Cadeiras Térreas */}
@@ -498,7 +506,7 @@ function MorumbisTierSlice({ width, showTricolorSeats = true, showPillars = fals
             {showTricolorSeats && (
               <mesh position={[0, 0.54, -0.25]}>
                 <boxGeometry args={[width - 0.3, 0.16, 0.85]} />
-                <meshStandardMaterial color={idx % 2 === 0 ? '#dc2626' : '#e2e8f0'} roughness={0.6} />
+                <meshStandardMaterial color={getSeatColor(idx)} roughness={0.6} />
               </mesh>
             )}
           </group>
@@ -508,7 +516,7 @@ function MorumbisTierSlice({ width, showTricolorSeats = true, showPillars = fals
       {/* Balcão / Anel Intermediário */}
       <mesh position={[0, 6.2, 9.6]} receiveShadow castShadow>
         <boxGeometry args={[width, 1.7, 1.8]} />
-        <meshStandardMaterial color="#e2e8f0" roughness={0.8} />
+        <meshStandardMaterial color={concreteColor} roughness={0.8} />
       </mesh>
 
       {/* Anel 2: Cadeiras Intermediárias / Camarotes */}
@@ -524,7 +532,7 @@ function MorumbisTierSlice({ width, showTricolorSeats = true, showPillars = fals
             {showTricolorSeats && (
               <mesh position={[0, 0.64, -0.25]}>
                 <boxGeometry args={[width - 0.3, 0.18, 0.9]} />
-                <meshStandardMaterial color={getTricolor(idx)} roughness={0.55} />
+                <meshStandardMaterial color={getSeatColor(idx)} roughness={0.55} />
               </mesh>
             )}
           </group>
@@ -534,7 +542,7 @@ function MorumbisTierSlice({ width, showTricolorSeats = true, showPillars = fals
       {/* Balcão da Arquibancada Superior */}
       <mesh position={[0, 13.5, 21.0]} receiveShadow castShadow>
         <boxGeometry args={[width, 1.9, 1.8]} />
-        <meshStandardMaterial color="#e2e8f0" roughness={0.8} />
+        <meshStandardMaterial color={concreteColor} roughness={0.8} />
       </mesh>
 
       {/* Anel 3: Arquibancada Superior */}
@@ -550,36 +558,44 @@ function MorumbisTierSlice({ width, showTricolorSeats = true, showPillars = fals
             {showTricolorSeats && (
               <mesh position={[0, 0.78, -0.25]}>
                 <boxGeometry args={[width - 0.3, 0.2, 0.9]} />
-                <meshStandardMaterial color={getTricolor(idx)} roughness={0.55} />
+                <meshStandardMaterial color={getSeatColor(idx)} roughness={0.55} />
               </mesh>
             )}
           </group>
         );
       })}
 
-      {/* Parede traseira e coroamento Tricolor característico */}
+      {/* Parede traseira e coroamento colorido do estádio */}
       <mesh position={[0, 13.0, 35.4]} receiveShadow>
         <boxGeometry args={[width, 26.0, 1.2]} />
         <meshStandardMaterial color="#94a3b8" roughness={0.85} />
       </mesh>
       <mesh position={[0, 24.4, 34.6]}>
         <boxGeometry args={[width, 0.65, 0.5]} />
-        <meshStandardMaterial color="#dc2626" />
+        <meshStandardMaterial color={seatPalette[0] || '#dc2626'} />
       </mesh>
       <mesh position={[0, 25.05, 34.6]}>
         <boxGeometry args={[width, 0.65, 0.5]} />
-        <meshStandardMaterial color="#f8fafc" />
+        <meshStandardMaterial color={seatPalette[1] || '#f8fafc'} />
       </mesh>
       <mesh position={[0, 25.7, 34.6]}>
         <boxGeometry args={[width, 0.65, 0.5]} />
-        <meshStandardMaterial color="#09090b" />
+        <meshStandardMaterial color={seatPalette[2] || '#09090b'} />
       </mesh>
+
+      {/* Cobertura opcional em balanço (para estádios cobertos como Maracanã, Beira-Rio, Mineirão, Arenas) */}
+      {hasRoof && (
+        <mesh position={[0, 28.8, 22.5]} rotation={[0.06, 0, 0]} castShadow>
+          <boxGeometry args={[width + 0.5, 0.65, 26]} />
+          <meshStandardMaterial color={roofColor} roughness={0.55} metalness={0.25} />
+        </mesh>
+      )}
 
       {/* Nervuras externas brutalistas de concreto */}
       {showPillars && (
         <mesh position={[0, 13.5, 36.6]} castShadow>
           <boxGeometry args={[1.4, 27, 2.0]} />
-          <meshStandardMaterial color="#cbd5e1" roughness={0.8} />
+          <meshStandardMaterial color={concreteColor} roughness={0.8} />
         </mesh>
       )}
     </group>
@@ -596,14 +612,19 @@ function MorumbisStraightStand({
   sectorName,
   subtitle,
   color,
+  seatPalette,
+  concreteColor,
+  hasRoof,
+  roofColor,
+  defaultLedColor,
   isSelectedSector,
   isEventSector,
   eventColor,
 }) {
   const ledRef = useRef();
   const signTex = useMemo(
-    () => createSectorSignTexture(sectorName, subtitle, color),
-    [sectorName, subtitle, color]
+    () => createSectorSignTexture(sectorName, subtitle, color, seatPalette),
+    [sectorName, subtitle, color, seatPalette]
   );
 
   useFrame(({ clock }) => {
@@ -616,7 +637,7 @@ function MorumbisStraightStand({
       ledRef.current.emissive.set(color);
       ledRef.current.emissiveIntensity = 0.85;
     } else {
-      ledRef.current.emissive.set('#dc2626');
+      ledRef.current.emissive.set(defaultLedColor || color);
       ledRef.current.emissiveIntensity = 0.25;
     }
   });
@@ -625,7 +646,14 @@ function MorumbisStraightStand({
 
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
-      <MorumbisTierSlice width={spanWidth} showTricolorSeats />
+      <MorumbisTierSlice
+        width={spanWidth}
+        showTricolorSeats
+        seatPalette={seatPalette}
+        concreteColor={concreteColor}
+        hasRoof={hasRoof}
+        roofColor={roofColor}
+      />
 
       {/* Faixa LED ao longo da mureta frontal */}
       <mesh position={[0, 2.15, -0.55]}>
@@ -669,7 +697,16 @@ function MorumbisStraightStand({
 /**
  * Curva de esquina em 3 anéis conectando continuamente dois setores retos do Morumbis.
  */
-function MorumbisCornerBowl({ centerX, centerZ, startAngle, endAngle }) {
+function MorumbisCornerBowl({
+  centerX,
+  centerZ,
+  startAngle,
+  endAngle,
+  seatPalette,
+  concreteColor,
+  hasRoof,
+  roofColor,
+}) {
   const segments = 6;
   const step = (endAngle - startAngle) / segments;
   const rInner = 12.5; // distância exata do centro da curva até a mureta frontal
@@ -678,7 +715,6 @@ function MorumbisCornerBowl({ centerX, centerZ, startAngle, endAngle }) {
     <group position={[centerX, 0, centerZ]}>
       {Array.from({ length: segments }).map((_, idx) => {
         const angle = startAngle + (idx + 0.5) * step;
-        // Largura externa calculada no raio médio-externo para fechar perfeitamente as cunhas
         const sliceWidth = 2 * 45 * Math.tan(Math.abs(step) / 2) + 0.8;
         return (
           <group key={`wedge-${idx}`} rotation={[0, angle, 0]}>
@@ -687,6 +723,10 @@ function MorumbisCornerBowl({ centerX, centerZ, startAngle, endAngle }) {
                 width={sliceWidth}
                 showTricolorSeats
                 showPillars={idx % 2 === 1}
+                seatPalette={seatPalette}
+                concreteColor={concreteColor}
+                hasRoof={hasRoof}
+                roofColor={roofColor}
               />
             </group>
           </group>
@@ -697,38 +737,60 @@ function MorumbisCornerBowl({ centerX, centerZ, startAngle, endAngle }) {
 }
 
 /**
- * Estádio Morumbis completo (anel contínuo em 3 níveis + pista terracota + telões).
+ * Estádio procedural configurável conforme o estádio escolhido no mapa do Brasil.
  */
-function MorumbisProceduralStadium({ selectedSeat, matchState }) {
+function MorumbisProceduralStadium({ selectedSeat, matchState, stadium }) {
   const activeSector = selectedSeat?.setor;
   const eventSector = matchState.activeAlert?.sector;
   const eventColor = matchState.activeAlert?.alertColor;
 
-  return (
-    <group name="morumbis-stadium">
-      <FootballPitch alertColor={eventColor} />
+  const visual = stadium?.visual || {};
+  const seatPalette = visual.seatPalette || ['#dc2626', '#f8fafc', '#18181b'];
+  const concreteColor = visual.concreteColor || '#cbd5e1';
+  const hasRoof = Boolean(visual.hasRoof);
+  const roofColor = visual.roofColor || '#e2e8f0';
+  const accentColor = visual.accentColor || '#dc2626';
+  const homeShort = stadium?.match?.home?.shortName || 'CASA';
+  const awayShort = stadium?.match?.away?.shortName || 'VIS';
+  const homeColor = stadium?.match?.home?.color || accentColor;
+  const awayColor = stadium?.match?.away?.color || '#64748b';
+  const stadiumLabel = stadium?.shortName || 'Estádio 3D';
 
-      {/* Setor Sul (+Z): Arquibancada Sul — Torcida Tricolor */}
+  return (
+    <group name={`stadium-${stadium?.id || 'default'}`}>
+      <FootballPitch alertColor={eventColor} stadium={stadium} />
+
+      {/* Setor Sul (+Z): Arquibancada Mandante */}
       <MorumbisStraightStand
         position={[0, 0, CORNER_CZ + 12.5]}
         rotationY={0}
         spanWidth={CORNER_CX * 2}
         sectorName="Arquibancada Sul"
-        subtitle="Torcida Tricolor • Morumbis"
-        color="#dc2626"
+        subtitle={`Torcida ${homeShort} • ${stadiumLabel}`}
+        color={homeColor}
+        seatPalette={seatPalette}
+        concreteColor={concreteColor}
+        hasRoof={hasRoof}
+        roofColor={roofColor}
+        defaultLedColor={accentColor}
         isSelectedSector={activeSector === 'Sul'}
         isEventSector={eventSector === 'Sul'}
         eventColor={eventColor}
       />
 
-      {/* Setor Norte (-Z): Arquibancada Norte */}
+      {/* Setor Norte (-Z): Arquibancada Visitante */}
       <MorumbisStraightStand
         position={[0, 0, -(CORNER_CZ + 12.5)]}
         rotationY={Math.PI}
         spanWidth={CORNER_CX * 2}
         sectorName="Arquibancada Norte"
-        subtitle="Gol Norte • Visitante"
-        color="#64748b"
+        subtitle={`Gol Norte • Visitante (${awayShort})`}
+        color={awayColor}
+        seatPalette={seatPalette}
+        concreteColor={concreteColor}
+        hasRoof={hasRoof}
+        roofColor={roofColor}
+        defaultLedColor={accentColor}
         isSelectedSector={activeSector === 'Norte'}
         isEventSector={eventSector === 'Norte'}
         eventColor={eventColor}
@@ -741,54 +803,90 @@ function MorumbisProceduralStadium({ selectedSeat, matchState }) {
         spanWidth={CORNER_CZ * 2}
         sectorName="Setor Leste"
         subtitle="Cadeiras Centrais"
-        color="#e11d48"
+        color={accentColor}
+        seatPalette={seatPalette}
+        concreteColor={concreteColor}
+        hasRoof={hasRoof}
+        roofColor={roofColor}
+        defaultLedColor={accentColor}
         isSelectedSector={activeSector === 'Leste'}
         isEventSector={eventSector === 'Leste'}
         eventColor={eventColor}
       />
 
-      {/* Setor Oeste (-X): Camarote Morumbis & Área Técnica */}
+      {/* Setor Oeste (-X): Camarote & Área Técnica */}
       <MorumbisStraightStand
         position={[-(CORNER_CX + 12.5), 0, 0]}
         rotationY={-Math.PI / 2}
         spanWidth={CORNER_CZ * 2}
         sectorName="Setor Oeste"
-        subtitle="Camarote Morumbis & Tribuna"
+        subtitle={`Camarote ${stadiumLabel} & Tribuna`}
         color="#f8fafc"
+        seatPalette={seatPalette}
+        concreteColor={concreteColor}
+        hasRoof={hasRoof}
+        roofColor={roofColor}
+        defaultLedColor={accentColor}
         isSelectedSector={activeSector === 'Oeste'}
         isEventSector={eventSector === 'Oeste'}
         eventColor={eventColor}
       />
 
-      {/* 4 Curvas contínuas conectando os setores no formato oval do Morumbis */}
+      {/* 4 Curvas contínuas */}
       <MorumbisCornerBowl
         centerX={CORNER_CX}
         centerZ={CORNER_CZ}
         startAngle={0}
         endAngle={Math.PI / 2}
+        seatPalette={seatPalette}
+        concreteColor={concreteColor}
+        hasRoof={hasRoof}
+        roofColor={roofColor}
       />
       <MorumbisCornerBowl
         centerX={CORNER_CX}
         centerZ={-CORNER_CZ}
         startAngle={Math.PI / 2}
         endAngle={Math.PI}
+        seatPalette={seatPalette}
+        concreteColor={concreteColor}
+        hasRoof={hasRoof}
+        roofColor={roofColor}
       />
       <MorumbisCornerBowl
         centerX={-CORNER_CX}
         centerZ={-CORNER_CZ}
         startAngle={Math.PI}
         endAngle={(Math.PI * 3) / 2}
+        seatPalette={seatPalette}
+        concreteColor={concreteColor}
+        hasRoof={hasRoof}
+        roofColor={roofColor}
       />
       <MorumbisCornerBowl
         centerX={-CORNER_CX}
         centerZ={CORNER_CZ}
         startAngle={(Math.PI * 3) / 2}
         endAngle={Math.PI * 2}
+        seatPalette={seatPalette}
+        concreteColor={concreteColor}
+        hasRoof={hasRoof}
+        roofColor={roofColor}
       />
 
       {/* Telões 3D sincronizados no Norte e no Sul */}
-      <StadiumScoreboard3D position={[0, 31.0, -94]} rotationY={0} matchState={matchState} />
-      <StadiumScoreboard3D position={[0, 31.0, 94]} rotationY={Math.PI} matchState={matchState} />
+      <StadiumScoreboard3D
+        position={[0, 31.0, -94]}
+        rotationY={0}
+        matchState={matchState}
+        stadium={stadium}
+      />
+      <StadiumScoreboard3D
+        position={[0, 31.0, 94]}
+        rotationY={Math.PI}
+        matchState={matchState}
+        stadium={stadium}
+      />
 
       <MatchBall isRunning={matchState.isRunning} activeAlert={matchState.activeAlert} />
       <EventReaction3D activeAlert={matchState.activeAlert} />
@@ -913,18 +1011,30 @@ function ExternalStadiumGLTF({ url }) {
   return <primitive object={scene} />;
 }
 
-function StadiumModel({ stadiumModelUrl, selectedSeat, matchState }) {
+function StadiumModel({ stadiumModelUrl, selectedSeat, matchState, stadium }) {
   if (stadiumModelUrl) {
     return (
       <Suspense
-        fallback={<MorumbisProceduralStadium selectedSeat={selectedSeat} matchState={matchState} />}
+        fallback={
+          <MorumbisProceduralStadium
+            selectedSeat={selectedSeat}
+            matchState={matchState}
+            stadium={stadium}
+          />
+        }
       >
         <ExternalStadiumGLTF url={stadiumModelUrl} />
       </Suspense>
     );
   }
 
-  return <MorumbisProceduralStadium selectedSeat={selectedSeat} matchState={matchState} />;
+  return (
+    <MorumbisProceduralStadium
+      selectedSeat={selectedSeat}
+      matchState={matchState}
+      stadium={stadium}
+    />
+  );
 }
 
 /**
@@ -1103,6 +1213,7 @@ function SeatCameraController({ selectedSeat, resetLookSignal, debugMode, onCame
 }
 
 export default function StadiumScene({
+  stadium,
   selectedSeat,
   matchState,
   resetLookSignal,
@@ -1148,6 +1259,7 @@ export default function StadiumScene({
           stadiumModelUrl={stadiumModelUrl}
           selectedSeat={selectedSeat}
           matchState={matchState}
+          stadium={stadium}
         />
 
         <SeatCameraController

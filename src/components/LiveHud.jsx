@@ -1,8 +1,15 @@
 import React, { useState } from 'react';
-import { Activity, Copy, Check, ChevronDown, ChevronUp } from 'lucide-react';
+import { Activity, Copy, Check, ChevronDown, ChevronUp, Map } from 'lucide-react';
 import { formatMatchClock, getMatchPeriod } from '../data/initialMatch';
 
-export default function LiveHud({ matchState, selectedSeat, debugMode, cameraDebug }) {
+export default function LiveHud({
+  matchState,
+  stadium,
+  selectedSeat,
+  debugMode,
+  cameraDebug,
+  onBackToMap,
+}) {
   const [feedOpen, setFeedOpen] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth > 820 : true
   );
@@ -26,6 +33,14 @@ export default function LiveHud({ matchState, selectedSeat, debugMode, cameraDeb
 
   return (
     <div className="hud-layer">
+      {/* Botão para voltar ao mapa de estádios */}
+      {onBackToMap && (
+        <button type="button" className="back-to-map-btn" onClick={onBackToMap}>
+          <Map size={15} />
+          <span>Mapa</span>
+        </button>
+      )}
+
       {/* Canto Superior: Placar ao vivo, cronômetro e status */}
       <header className="hud-top-bar">
         <div className="scoreboard-pill">
@@ -55,7 +70,9 @@ export default function LiveHud({ matchState, selectedSeat, debugMode, cameraDeb
         </div>
 
         <div className="hud-view-hint">
-          <span>{selectedSeat.nome}</span>
+          <span>
+            {stadium?.shortName} • {selectedSeat.nome}
+          </span>
           <span className="hint-divider">•</span>
           <span>Arraste para olhar ao redor</span>
         </div>
