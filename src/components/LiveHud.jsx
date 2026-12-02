@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Activity, Copy, Check, ChevronDown, ChevronUp, Map } from 'lucide-react';
+import { Activity, Copy, Check, ChevronDown, ChevronUp, Map, Sun, Moon } from 'lucide-react';
 import { formatMatchClock, getMatchPeriod } from '../data/initialMatch';
 
 export default function LiveHud({
@@ -9,6 +9,8 @@ export default function LiveHud({
   debugMode,
   cameraDebug,
   onBackToMap,
+  timeOfDay = 'day',
+  onToggleTimeOfDay,
 }) {
   const [feedOpen, setFeedOpen] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth > 820 : true
@@ -33,13 +35,26 @@ export default function LiveHud({
 
   return (
     <div className="hud-layer">
-      {/* Botão para voltar ao mapa de estádios */}
-      {onBackToMap && (
-        <button type="button" className="back-to-map-btn" onClick={onBackToMap}>
-          <Map size={15} />
-          <span>Mapa</span>
-        </button>
-      )}
+      {/* Botões superiores esquerdos: Voltar ao mapa e alternar Dia/Noite */}
+      <div className="top-left-actions">
+        {onBackToMap && (
+          <button type="button" className="back-to-map-btn" onClick={onBackToMap}>
+            <Map size={15} />
+            <span>Mapa</span>
+          </button>
+        )}
+        {onToggleTimeOfDay && (
+          <button
+            type="button"
+            className="back-to-map-btn"
+            onClick={onToggleTimeOfDay}
+            title="Alternar iluminação Dia / Noite"
+          >
+            {timeOfDay === 'day' ? <Sun size={15} /> : <Moon size={15} />}
+            <span>{timeOfDay === 'day' ? 'Dia' : 'Noite'}</span>
+          </button>
+        )}
+      </div>
 
       {/* Canto Superior: Placar ao vivo, cronômetro e status */}
       <header className="hud-top-bar">

@@ -38,6 +38,7 @@ export default function App() {
   const [resetLookSignal, setResetLookSignal] = useState(0);
   const [debugMode, setDebugMode] = useState(false);
   const [cameraDebug, setCameraDebug] = useState(null);
+  const [timeOfDay, setTimeOfDay] = useState('day');
 
   const alertTimeoutRef = useRef(null);
   const nextAutoEventSecRef = useRef(180);
@@ -193,6 +194,10 @@ export default function App() {
     setDebugMode((prev) => !prev);
   };
 
+  const handleToggleTimeOfDay = () => {
+    setTimeOfDay((prev) => (prev === 'day' ? 'night' : 'day'));
+  };
+
   if (!activeStadium) {
     return <BrazilStadiumMap onSelectStadium={handleEnterStadium} />;
   }
@@ -206,6 +211,7 @@ export default function App() {
         resetLookSignal={resetLookSignal}
         debugMode={debugMode}
         onCameraDebugUpdate={setCameraDebug}
+        timeOfDay={timeOfDay}
       />
 
       <LiveHud
@@ -215,6 +221,8 @@ export default function App() {
         debugMode={debugMode}
         cameraDebug={cameraDebug}
         onBackToMap={handleBackToMap}
+        timeOfDay={timeOfDay}
+        onToggleTimeOfDay={handleToggleTimeOfDay}
       />
 
       <MatchSimulator

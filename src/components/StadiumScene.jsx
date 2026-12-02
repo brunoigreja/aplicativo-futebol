@@ -3,112 +3,14 @@ import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { formatMatchClock, getMatchPeriod } from '../data/initialMatch';
-
-const PITCH_WIDTH = 68;
-const PITCH_LENGTH = 105;
-const HALF_W = PITCH_WIDTH / 2; // 34
-const HALF_L = PITCH_LENGTH / 2; // 52.5
-
-// Centro dos arcos de esquina que unem os 4 setores do anel oval do Morumbis
-const CORNER_CX = 32;
-const CORNER_CZ = 48;
+import {
+  CityHorizon,
+  ProfessionalStadiumBowl,
+  SkyDome,
+} from './StadiumArchitecture';
 
 /**
- * Cria textura procedural do gramado com faixas alternadas de corte.
- */
-function createPitchGrassTexture() {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 1024;
-  const ctx = canvas.getContext('2d');
-
-  const stripes = 18;
-  const stripeH = canvas.height / stripes;
-
-  for (let i = 0; i < stripes; i++) {
-    ctx.fillStyle = i % 2 === 0 ? '#1d7837' : '#238a40';
-    ctx.fillRect(0, i * stripeH, canvas.width, stripeH + 1);
-  }
-
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.025)';
-  for (let i = 0; i < 3200; i++) {
-    const x = Math.random() * canvas.width;
-    const y = Math.random() * canvas.height;
-    ctx.fillRect(x, y, 2, 2);
-  }
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
-  return texture;
-}
-
-/**
- * Cria textura para a pista perimetral terracota característica do Morumbis.
- */
-function createTrackTexture(trackColor = '#8f3929', showLanes = true) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 512;
-  const ctx = canvas.getContext('2d');
-
-  ctx.fillStyle = trackColor;
-  ctx.fillRect(0, 0, 512, 512);
-
-  if (showLanes) {
-    ctx.strokeStyle = 'rgba(248, 250, 252, 0.25)';
-    ctx.lineWidth = 3;
-    for (let i = 1; i <= 5; i++) {
-      const pad = i * 16;
-      ctx.strokeRect(pad, pad, 512 - pad * 2, 512 - pad * 2);
-    }
-  }
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-/**
- * Cria textura para placas de identificação dos setores do Morumbis.
- */
-function createSectorSignTexture(title, subtitle, accentColor, palette = ['#dc2626', '#f8fafc', '#0f172a']) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 128;
-  const ctx = canvas.getContext('2d');
-
-  ctx.fillStyle = '#090d16';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  // Faixa de cores do estádio no topo da placa
-  ctx.fillStyle = palette[0] || '#dc2626';
-  ctx.fillRect(0, 0, canvas.width / 3, 10);
-  ctx.fillStyle = palette[1] || '#f8fafc';
-  ctx.fillRect(canvas.width / 3, 0, canvas.width / 3, 10);
-  ctx.fillStyle = palette[2] || '#0f172a';
-  ctx.fillRect((canvas.width / 3) * 2, 0, canvas.width / 3, 10);
-
-  ctx.fillStyle = accentColor;
-  ctx.fillRect(0, canvas.height - 8, canvas.width, 8);
-
-  ctx.fillStyle = '#f8fafc';
-  ctx.font = 'bold 42px system-ui, -apple-system, Segoe UI, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(title.toUpperCase(), canvas.width / 2, 54);
-
-  ctx.fillStyle = '#cbd5e1';
-  ctx.font = '600 22px system-ui, -apple-system, Segoe UI, sans-serif';
-  ctx.fillText(subtitle.toUpperCase(), canvas.width / 2, 92);
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-/**
- * Desenha o conteúdo do Telão 3D do Morumbis em um Canvas2D.
+ * Desenha o conteúdo do Telão 3D em um Canvas2D e atualiza a textura.
  */
 function drawScoreboardCanvas(canvas, matchState, stadium) {
   const ctx = canvas.getContext('2d');
@@ -126,12 +28,10 @@ function drawScoreboardCanvas(canvas, matchState, stadium) {
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, w, h);
 
-  // Moldura LED
   ctx.strokeStyle = activeAlert ? activeAlert.alertColor || accent : accent;
   ctx.lineWidth = 10;
   ctx.strokeRect(5, 5, w - 10, h - 10);
 
-  // Cabeçalho do estádio
   ctx.fillStyle = '#111827';
   ctx.fillRect(24, 20, w - 48, 56);
 
@@ -152,7 +52,6 @@ function drawScoreboardCanvas(canvas, matchState, stadium) {
 
   const midY = 178;
 
-  // Time Casa
   ctx.fillStyle = teams.home.color;
   ctx.fillRect(44, midY - 48, 18, 96);
 
@@ -164,7 +63,6 @@ function drawScoreboardCanvas(canvas, matchState, stadium) {
   ctx.font = '600 22px system-ui, -apple-system, Segoe UI, sans-serif';
   ctx.fillText(teams.home.name, 82, midY + 34);
 
-  // Caixa do placar central
   ctx.fillStyle = '#09090b';
   ctx.fillRect(w / 2 - 140, midY - 62, 280, 124);
   ctx.strokeStyle = '#3f3f46';
@@ -176,7 +74,6 @@ function drawScoreboardCanvas(canvas, matchState, stadium) {
   ctx.textAlign = 'center';
   ctx.fillText(`${score.home}  x  ${score.away}`, w / 2, midY + 4);
 
-  // Time Visitante
   ctx.fillStyle = teams.away.color;
   ctx.fillRect(w - 64, midY - 48, 16, 96);
   ctx.fillStyle = '#f8fafc';
@@ -187,7 +84,6 @@ function drawScoreboardCanvas(canvas, matchState, stadium) {
   ctx.font = '600 22px system-ui, -apple-system, Segoe UI, sans-serif';
   ctx.fillText(teams.away.name, w - 82, midY + 34);
 
-  // Faixa de evento / ticker
   const latestEvent = activeAlert || matchState.events[0];
   ctx.fillStyle = activeAlert ? activeAlert.alertColor || accent : '#1f2937';
   ctx.fillRect(24, h - 86, w - 48, 62);
@@ -202,7 +98,7 @@ function drawScoreboardCanvas(canvas, matchState, stadium) {
 }
 
 /**
- * Telão 3D sincronizado (Norte e Sul).
+ * Telão 3D sincronizado no Norte e no Sul do estádio.
  */
 function StadiumScoreboard3D({ position, rotationY, matchState, stadium }) {
   const { canvas, texture } = useMemo(() => {
@@ -232,12 +128,12 @@ function StadiumScoreboard3D({ position, rotationY, matchState, stadium }) {
         <boxGeometry args={[28, 10, 0.8]} />
         <meshStandardMaterial color="#18181b" roughness={0.5} metalness={0.6} />
       </mesh>
-      <mesh position={[-10, -6.2, -0.5]}>
-        <boxGeometry args={[0.9, 3.2, 0.7]} />
+      <mesh position={[-10, -5.8, -0.5]}>
+        <boxGeometry args={[0.9, 2.8, 0.7]} />
         <meshStandardMaterial color="#3f3f46" metalness={0.7} roughness={0.4} />
       </mesh>
-      <mesh position={[10, -6.2, -0.5]}>
-        <boxGeometry args={[0.9, 3.2, 0.7]} />
+      <mesh position={[10, -5.8, -0.5]}>
+        <boxGeometry args={[0.9, 2.8, 0.7]} />
         <meshStandardMaterial color="#3f3f46" metalness={0.7} roughness={0.4} />
       </mesh>
       <mesh position={[0, 0, 0.02]}>
@@ -246,650 +142,10 @@ function StadiumScoreboard3D({ position, rotationY, matchState, stadium }) {
           map={texture}
           emissiveMap={texture}
           emissive="#ffffff"
-          emissiveIntensity={0.9}
+          emissiveIntensity={0.85}
           roughness={0.35}
         />
       </mesh>
-    </group>
-  );
-}
-
-/**
- * Gramado oficial, pista/entorno configurável por estádio, traves, bancos de reservas e painéis LED.
- */
-function FootballPitch({ alertColor, stadium }) {
-  const trackColor = stadium?.visual?.trackColor || '#8f3929';
-  const hasTrack = stadium?.visual?.hasTrack ?? true;
-  const homeColor = stadium?.match?.home?.color || '#dc2626';
-  const awayColor = stadium?.match?.away?.color || '#16a34a';
-  const accentColor = stadium?.visual?.accentColor || homeColor;
-
-  const grassTexture = useMemo(() => createPitchGrassTexture(), []);
-  const trackTexture = useMemo(
-    () => createTrackTexture(trackColor, hasTrack),
-    [trackColor, hasTrack]
-  );
-
-  const lineMat = useMemo(
-    () =>
-      new THREE.MeshBasicMaterial({
-        color: '#f8fafc',
-        side: THREE.DoubleSide,
-      }),
-    []
-  );
-
-  const lineY = 0.025;
-  const lw = 0.22;
-
-  const renderGoal = (zPos, facingSign) => {
-    const netDepth = 2.2;
-    const goalW = 7.32;
-    const goalH = 2.44;
-    const backZ = zPos - facingSign * netDepth;
-    const midZ = zPos - facingSign * (netDepth / 2);
-
-    return (
-      <group key={`goal-${zPos}`}>
-        <mesh position={[-goalW / 2, goalH / 2, zPos]} castShadow>
-          <cylinderGeometry args={[0.09, 0.09, goalH, 12]} />
-          <meshStandardMaterial color="#f8fafc" roughness={0.3} />
-        </mesh>
-        <mesh position={[goalW / 2, goalH / 2, zPos]} castShadow>
-          <cylinderGeometry args={[0.09, 0.09, goalH, 12]} />
-          <meshStandardMaterial color="#f8fafc" roughness={0.3} />
-        </mesh>
-        <mesh position={[0, goalH, zPos]} rotation={[0, 0, Math.PI / 2]} castShadow>
-          <cylinderGeometry args={[0.09, 0.09, goalW + 0.18, 12]} />
-          <meshStandardMaterial color="#f8fafc" roughness={0.3} />
-        </mesh>
-        <mesh position={[0, goalH / 2, backZ]}>
-          <planeGeometry args={[goalW, goalH]} />
-          <meshStandardMaterial color="#e2e8f0" transparent opacity={0.28} side={THREE.DoubleSide} wireframe />
-        </mesh>
-        <mesh position={[0, goalH, midZ]} rotation={[Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[goalW, netDepth]} />
-          <meshStandardMaterial color="#e2e8f0" transparent opacity={0.25} side={THREE.DoubleSide} wireframe />
-        </mesh>
-        <mesh position={[-goalW / 2, goalH / 2, midZ]} rotation={[0, Math.PI / 2, 0]}>
-          <planeGeometry args={[netDepth, goalH]} />
-          <meshStandardMaterial color="#e2e8f0" transparent opacity={0.25} side={THREE.DoubleSide} wireframe />
-        </mesh>
-        <mesh position={[goalW / 2, goalH / 2, midZ]} rotation={[0, Math.PI / 2, 0]}>
-          <planeGeometry args={[netDepth, goalH]} />
-          <meshStandardMaterial color="#e2e8f0" transparent opacity={0.25} side={THREE.DoubleSide} wireframe />
-        </mesh>
-      </group>
-    );
-  };
-
-  const renderPenaltyBox = (zGoal, sign) => {
-    const boxEdgeZ = zGoal + sign * 16.5;
-    const goalAreaEdgeZ = zGoal + sign * 5.5;
-    const penSpotZ = zGoal + sign * 11;
-    const arcRotation = sign > 0 ? Math.PI * 0.19 : Math.PI * 1.19;
-
-    return (
-      <group key={`box-${zGoal}`}>
-        <mesh position={[0, lineY, boxEdgeZ]} rotation={[-Math.PI / 2, 0, 0]} material={lineMat}>
-          <planeGeometry args={[40.32 + lw, lw]} />
-        </mesh>
-        <mesh position={[-20.16, lineY, zGoal + sign * 8.25]} rotation={[-Math.PI / 2, 0, 0]} material={lineMat}>
-          <planeGeometry args={[lw, 16.5]} />
-        </mesh>
-        <mesh position={[20.16, lineY, zGoal + sign * 8.25]} rotation={[-Math.PI / 2, 0, 0]} material={lineMat}>
-          <planeGeometry args={[lw, 16.5]} />
-        </mesh>
-        <mesh position={[0, lineY, goalAreaEdgeZ]} rotation={[-Math.PI / 2, 0, 0]} material={lineMat}>
-          <planeGeometry args={[18.32 + lw, lw]} />
-        </mesh>
-        <mesh position={[-9.16, lineY, zGoal + sign * 2.75]} rotation={[-Math.PI / 2, 0, 0]} material={lineMat}>
-          <planeGeometry args={[lw, 5.5]} />
-        </mesh>
-        <mesh position={[9.16, lineY, zGoal + sign * 2.75]} rotation={[-Math.PI / 2, 0, 0]} material={lineMat}>
-          <planeGeometry args={[lw, 5.5]} />
-        </mesh>
-        <mesh position={[0, lineY, penSpotZ]} rotation={[-Math.PI / 2, 0, 0]} material={lineMat}>
-          <circleGeometry args={[0.28, 16]} />
-        </mesh>
-        <mesh position={[0, lineY, penSpotZ]} rotation={[-Math.PI / 2, 0, arcRotation]} material={lineMat}>
-          <ringGeometry args={[9.05, 9.25, 32, 1, 0, Math.PI * 0.62]} />
-        </mesh>
-      </group>
-    );
-  };
-
-  const corners = [
-    [-HALF_W, -HALF_L],
-    [HALF_W, -HALF_L],
-    [-HALF_W, HALF_L],
-    [HALF_W, HALF_L],
-  ];
-
-  const ledBoardColor = alertColor || accentColor;
-
-  return (
-    <group>
-      {/* Pista olímpica / perimetral terracota clássica do Morumbis */}
-      <mesh position={[0, -0.06, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[98, 132]} />
-        <meshStandardMaterial map={trackTexture} roughness={0.92} />
-      </mesh>
-
-      {/* Margem sintética verde imediata ao redor do gramado */}
-      <mesh position={[0, -0.025, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[76, 113]} />
-        <meshStandardMaterial color="#18472a" roughness={0.9} />
-      </mesh>
-
-      {/* Gramado principal */}
-      <mesh position={[0, 0, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[PITCH_WIDTH, PITCH_LENGTH]} />
-        <meshStandardMaterial map={grassTexture} roughness={0.85} />
-      </mesh>
-
-      {/* Marcações oficiais */}
-      <mesh position={[-HALF_W, lineY, 0]} rotation={[-Math.PI / 2, 0, 0]} material={lineMat}>
-        <planeGeometry args={[lw, PITCH_LENGTH + lw]} />
-      </mesh>
-      <mesh position={[HALF_W, lineY, 0]} rotation={[-Math.PI / 2, 0, 0]} material={lineMat}>
-        <planeGeometry args={[lw, PITCH_LENGTH + lw]} />
-      </mesh>
-      <mesh position={[0, lineY, -HALF_L]} rotation={[-Math.PI / 2, 0, 0]} material={lineMat}>
-        <planeGeometry args={[PITCH_WIDTH + lw, lw]} />
-      </mesh>
-      <mesh position={[0, lineY, HALF_L]} rotation={[-Math.PI / 2, 0, 0]} material={lineMat}>
-        <planeGeometry args={[PITCH_WIDTH + lw, lw]} />
-      </mesh>
-      <mesh position={[0, lineY, 0]} rotation={[-Math.PI / 2, 0, 0]} material={lineMat}>
-        <planeGeometry args={[PITCH_WIDTH, lw]} />
-      </mesh>
-      <mesh position={[0, lineY, 0]} rotation={[-Math.PI / 2, 0, 0]} material={lineMat}>
-        <ringGeometry args={[9.05, 9.25, 48]} />
-      </mesh>
-      <mesh position={[0, lineY, 0]} rotation={[-Math.PI / 2, 0, 0]} material={lineMat}>
-        <circleGeometry args={[0.35, 20]} />
-      </mesh>
-
-      {renderPenaltyBox(-HALF_L, 1)}
-      {renderPenaltyBox(HALF_L, -1)}
-      {renderGoal(-HALF_L, 1)}
-      {renderGoal(HALF_L, -1)}
-
-      {/* Bandeiras de escanteio */}
-      {corners.map(([cx, cz], idx) => (
-        <group key={`corner-${idx}`} position={[cx, 0, cz]}>
-          <mesh position={[0, 0.75, 0]}>
-            <cylinderGeometry args={[0.04, 0.04, 1.5, 8]} />
-            <meshStandardMaterial color="#f8fafc" />
-          </mesh>
-          <mesh position={[0.18, 1.35, 0]}>
-            <planeGeometry args={[0.36, 0.24]} />
-            <meshStandardMaterial color="#dc2626" side={THREE.DoubleSide} />
-          </mesh>
-        </group>
-      ))}
-
-      {/* Bancos de reservas na lateral Oeste */}
-      {[-11, 11].map((zBench, idx) => (
-        <group key={`bench-${idx}`} position={[-37.2, 0, zBench]}>
-          <mesh position={[0, 1.0, 0]} castShadow>
-            <boxGeometry args={[1.6, 2.0, 8.5]} />
-            <meshStandardMaterial color="#18181b" roughness={0.5} />
-          </mesh>
-          <mesh position={[0.2, 2.05, 0]}>
-            <boxGeometry args={[2.1, 0.14, 8.6]} />
-            <meshStandardMaterial color={idx === 0 ? homeColor : awayColor} roughness={0.4} />
-          </mesh>
-        </group>
-      ))}
-
-      {/* Placas LED perimetrais */}
-      <mesh position={[39.2, 0.52, 0]}>
-        <boxGeometry args={[0.4, 0.95, 96]} />
-        <meshStandardMaterial color="#0f172a" emissive={ledBoardColor} emissiveIntensity={alertColor ? 0.9 : 0.35} />
-      </mesh>
-      <mesh position={[-39.2, 0.52, 0]}>
-        <boxGeometry args={[0.4, 0.95, 96]} />
-        <meshStandardMaterial color="#0f172a" emissive={ledBoardColor} emissiveIntensity={alertColor ? 0.9 : 0.35} />
-      </mesh>
-      <mesh position={[0, 0.52, -57]}>
-        <boxGeometry args={[68, 0.95, 0.4]} />
-        <meshStandardMaterial color="#0f172a" emissive={ledBoardColor} emissiveIntensity={alertColor ? 0.9 : 0.35} />
-      </mesh>
-      <mesh position={[0, 0.52, 57]}>
-        <boxGeometry args={[68, 0.95, 0.4]} />
-        <meshStandardMaterial color="#0f172a" emissive={ledBoardColor} emissiveIntensity={alertColor ? 0.9 : 0.35} />
-      </mesh>
-    </group>
-  );
-}
-
-/**
- * Perfil transversal em 3 anéis do Morumbis (Térrea, Intermediária e Arquibancada Superior).
- * Reutilizado tanto pelos setores retos quanto pelas cunhas das 4 curvas.
- */
-function MorumbisTierSlice({
-  width,
-  showTricolorSeats = true,
-  showPillars = false,
-  seatPalette = ['#dc2626', '#f8fafc', '#18181b'],
-  concreteColor = '#cbd5e1',
-  hasRoof = false,
-  roofColor = '#e2e8f0',
-}) {
-  const lowerRows = 4; // z: 1.0 -> 7.6, y: 2.2 -> 5.5
-  const midRows = 5; // z: 10.2 -> 19.0, y: 7.2 -> 12.2
-  const upperRows = 6; // z: 21.8 -> 33.8, y: 14.5 -> 23.0
-
-  // Padrão de cores das fileiras do estádio selecionado
-  const getSeatColor = (idx) => seatPalette[idx % seatPalette.length] || '#dc2626';
-
-  return (
-    <group>
-      {/* Mureta frontal em concreto */}
-      <mesh position={[0, 1.05, 0]} receiveShadow castShadow>
-        <boxGeometry args={[width, 2.1, 1.0]} />
-        <meshStandardMaterial color={concreteColor} roughness={0.85} />
-      </mesh>
-
-      {/* Anel 1: Cadeiras Térreas */}
-      {Array.from({ length: lowerRows }).map((_, idx) => {
-        const y = 2.1 + idx * 0.95;
-        const z = 1.4 + idx * 1.9;
-        return (
-          <group key={`t-${idx}`} position={[0, y, z]}>
-            <mesh receiveShadow>
-              <boxGeometry args={[width, 0.95, 2.0]} />
-              <meshStandardMaterial color="#334155" roughness={0.9} />
-            </mesh>
-            {showTricolorSeats && (
-              <mesh position={[0, 0.54, -0.25]}>
-                <boxGeometry args={[width - 0.3, 0.16, 0.85]} />
-                <meshStandardMaterial color={getSeatColor(idx)} roughness={0.6} />
-              </mesh>
-            )}
-          </group>
-        );
-      })}
-
-      {/* Balcão / Anel Intermediário */}
-      <mesh position={[0, 6.2, 9.6]} receiveShadow castShadow>
-        <boxGeometry args={[width, 1.7, 1.8]} />
-        <meshStandardMaterial color={concreteColor} roughness={0.8} />
-      </mesh>
-
-      {/* Anel 2: Cadeiras Intermediárias / Camarotes */}
-      {Array.from({ length: midRows }).map((_, idx) => {
-        const y = 7.2 + idx * 1.15;
-        const z = 11.2 + idx * 2.0;
-        return (
-          <group key={`m-${idx}`} position={[0, y, z]}>
-            <mesh receiveShadow>
-              <boxGeometry args={[width, 1.15, 2.1]} />
-              <meshStandardMaterial color="#273244" roughness={0.9} />
-            </mesh>
-            {showTricolorSeats && (
-              <mesh position={[0, 0.64, -0.25]}>
-                <boxGeometry args={[width - 0.3, 0.18, 0.9]} />
-                <meshStandardMaterial color={getSeatColor(idx)} roughness={0.55} />
-              </mesh>
-            )}
-          </group>
-        );
-      })}
-
-      {/* Balcão da Arquibancada Superior */}
-      <mesh position={[0, 13.5, 21.0]} receiveShadow castShadow>
-        <boxGeometry args={[width, 1.9, 1.8]} />
-        <meshStandardMaterial color={concreteColor} roughness={0.8} />
-      </mesh>
-
-      {/* Anel 3: Arquibancada Superior */}
-      {Array.from({ length: upperRows }).map((_, idx) => {
-        const y = 14.7 + idx * 1.45;
-        const z = 22.8 + idx * 2.1;
-        return (
-          <group key={`u-${idx}`} position={[0, y, z]}>
-            <mesh receiveShadow>
-              <boxGeometry args={[width, 1.45, 2.2]} />
-              <meshStandardMaterial color="#1f2937" roughness={0.9} />
-            </mesh>
-            {showTricolorSeats && (
-              <mesh position={[0, 0.78, -0.25]}>
-                <boxGeometry args={[width - 0.3, 0.2, 0.9]} />
-                <meshStandardMaterial color={getSeatColor(idx)} roughness={0.55} />
-              </mesh>
-            )}
-          </group>
-        );
-      })}
-
-      {/* Parede traseira e coroamento colorido do estádio */}
-      <mesh position={[0, 13.0, 35.4]} receiveShadow>
-        <boxGeometry args={[width, 26.0, 1.2]} />
-        <meshStandardMaterial color="#94a3b8" roughness={0.85} />
-      </mesh>
-      <mesh position={[0, 24.4, 34.6]}>
-        <boxGeometry args={[width, 0.65, 0.5]} />
-        <meshStandardMaterial color={seatPalette[0] || '#dc2626'} />
-      </mesh>
-      <mesh position={[0, 25.05, 34.6]}>
-        <boxGeometry args={[width, 0.65, 0.5]} />
-        <meshStandardMaterial color={seatPalette[1] || '#f8fafc'} />
-      </mesh>
-      <mesh position={[0, 25.7, 34.6]}>
-        <boxGeometry args={[width, 0.65, 0.5]} />
-        <meshStandardMaterial color={seatPalette[2] || '#09090b'} />
-      </mesh>
-
-      {/* Cobertura opcional em balanço (para estádios cobertos como Maracanã, Beira-Rio, Mineirão, Arenas) */}
-      {hasRoof && (
-        <mesh position={[0, 28.8, 22.5]} rotation={[0.06, 0, 0]} castShadow>
-          <boxGeometry args={[width + 0.5, 0.65, 26]} />
-          <meshStandardMaterial color={roofColor} roughness={0.55} metalness={0.25} />
-        </mesh>
-      )}
-
-      {/* Nervuras externas brutalistas de concreto */}
-      {showPillars && (
-        <mesh position={[0, 13.5, 36.6]} castShadow>
-          <boxGeometry args={[1.4, 27, 2.0]} />
-          <meshStandardMaterial color={concreteColor} roughness={0.8} />
-        </mesh>
-      )}
-    </group>
-  );
-}
-
-/**
- * Setor reto do Morumbis com faixa LED reativa, placa de setor e refletores na borda superior.
- */
-function MorumbisStraightStand({
-  position,
-  rotationY,
-  spanWidth,
-  sectorName,
-  subtitle,
-  color,
-  seatPalette,
-  concreteColor,
-  hasRoof,
-  roofColor,
-  defaultLedColor,
-  isSelectedSector,
-  isEventSector,
-  eventColor,
-}) {
-  const ledRef = useRef();
-  const signTex = useMemo(
-    () => createSectorSignTexture(sectorName, subtitle, color, seatPalette),
-    [sectorName, subtitle, color, seatPalette]
-  );
-
-  useFrame(({ clock }) => {
-    if (!ledRef.current) return;
-    if (isEventSector) {
-      const pulse = 1.2 + Math.sin(clock.elapsedTime * 10) * 0.75;
-      ledRef.current.emissive.set(eventColor || color);
-      ledRef.current.emissiveIntensity = pulse;
-    } else if (isSelectedSector) {
-      ledRef.current.emissive.set(color);
-      ledRef.current.emissiveIntensity = 0.85;
-    } else {
-      ledRef.current.emissive.set(defaultLedColor || color);
-      ledRef.current.emissiveIntensity = 0.25;
-    }
-  });
-
-  const pillarOffsets = [-spanWidth * 0.35, 0, spanWidth * 0.35];
-
-  return (
-    <group position={position} rotation={[0, rotationY, 0]}>
-      <MorumbisTierSlice
-        width={spanWidth}
-        showTricolorSeats
-        seatPalette={seatPalette}
-        concreteColor={concreteColor}
-        hasRoof={hasRoof}
-        roofColor={roofColor}
-      />
-
-      {/* Faixa LED ao longo da mureta frontal */}
-      <mesh position={[0, 2.15, -0.55]}>
-        <boxGeometry args={[spanWidth - 1, 0.35, 0.2]} />
-        <meshStandardMaterial ref={ledRef} color={color} roughness={0.3} />
-      </mesh>
-
-      {/* Placa do setor no balcão da arquibancada superior */}
-      <mesh position={[0, 13.5, 20.0]} rotation={[0, Math.PI, 0]}>
-        <planeGeometry args={[20, 2.2]} />
-        <meshStandardMaterial
-          map={signTex}
-          emissiveMap={signTex}
-          emissive="#ffffff"
-          emissiveIntensity={0.45}
-          roughness={0.4}
-        />
-      </mesh>
-
-      {/* Pilares externos e torres de refletores sobre a borda superior (visual clássico do Morumbis) */}
-      {pillarOffsets.map((px, idx) => (
-        <group key={`rib-${idx}`} position={[px, 0, 0]}>
-          <mesh position={[0, 13.5, 36.4]} castShadow>
-            <boxGeometry args={[1.6, 27, 2.2]} />
-            <meshStandardMaterial color="#cbd5e1" roughness={0.8} />
-          </mesh>
-          <mesh position={[0, 28.0, 34.4]}>
-            <boxGeometry args={[0.7, 4.2, 0.7]} />
-            <meshStandardMaterial color="#475569" metalness={0.6} />
-          </mesh>
-          <mesh position={[0, 30.2, 33.8]} rotation={[0.38, 0, 0]}>
-            <boxGeometry args={[7.0, 2.0, 0.9]} />
-            <meshStandardMaterial color="#f8fafc" emissive="#fef9c3" emissiveIntensity={1.5} />
-          </mesh>
-        </group>
-      ))}
-    </group>
-  );
-}
-
-/**
- * Curva de esquina em 3 anéis conectando continuamente dois setores retos do Morumbis.
- */
-function MorumbisCornerBowl({
-  centerX,
-  centerZ,
-  startAngle,
-  endAngle,
-  seatPalette,
-  concreteColor,
-  hasRoof,
-  roofColor,
-}) {
-  const segments = 6;
-  const step = (endAngle - startAngle) / segments;
-  const rInner = 12.5; // distância exata do centro da curva até a mureta frontal
-
-  return (
-    <group position={[centerX, 0, centerZ]}>
-      {Array.from({ length: segments }).map((_, idx) => {
-        const angle = startAngle + (idx + 0.5) * step;
-        const sliceWidth = 2 * 45 * Math.tan(Math.abs(step) / 2) + 0.8;
-        return (
-          <group key={`wedge-${idx}`} rotation={[0, angle, 0]}>
-            <group position={[0, 0, rInner]}>
-              <MorumbisTierSlice
-                width={sliceWidth}
-                showTricolorSeats
-                showPillars={idx % 2 === 1}
-                seatPalette={seatPalette}
-                concreteColor={concreteColor}
-                hasRoof={hasRoof}
-                roofColor={roofColor}
-              />
-            </group>
-          </group>
-        );
-      })}
-    </group>
-  );
-}
-
-/**
- * Estádio procedural configurável conforme o estádio escolhido no mapa do Brasil.
- */
-function MorumbisProceduralStadium({ selectedSeat, matchState, stadium }) {
-  const activeSector = selectedSeat?.setor;
-  const eventSector = matchState.activeAlert?.sector;
-  const eventColor = matchState.activeAlert?.alertColor;
-
-  const visual = stadium?.visual || {};
-  const seatPalette = visual.seatPalette || ['#dc2626', '#f8fafc', '#18181b'];
-  const concreteColor = visual.concreteColor || '#cbd5e1';
-  const hasRoof = Boolean(visual.hasRoof);
-  const roofColor = visual.roofColor || '#e2e8f0';
-  const accentColor = visual.accentColor || '#dc2626';
-  const homeShort = stadium?.match?.home?.shortName || 'CASA';
-  const awayShort = stadium?.match?.away?.shortName || 'VIS';
-  const homeColor = stadium?.match?.home?.color || accentColor;
-  const awayColor = stadium?.match?.away?.color || '#64748b';
-  const stadiumLabel = stadium?.shortName || 'Estádio 3D';
-
-  return (
-    <group name={`stadium-${stadium?.id || 'default'}`}>
-      <FootballPitch alertColor={eventColor} stadium={stadium} />
-
-      {/* Setor Sul (+Z): Arquibancada Mandante */}
-      <MorumbisStraightStand
-        position={[0, 0, CORNER_CZ + 12.5]}
-        rotationY={0}
-        spanWidth={CORNER_CX * 2}
-        sectorName="Arquibancada Sul"
-        subtitle={`Torcida ${homeShort} • ${stadiumLabel}`}
-        color={homeColor}
-        seatPalette={seatPalette}
-        concreteColor={concreteColor}
-        hasRoof={hasRoof}
-        roofColor={roofColor}
-        defaultLedColor={accentColor}
-        isSelectedSector={activeSector === 'Sul'}
-        isEventSector={eventSector === 'Sul'}
-        eventColor={eventColor}
-      />
-
-      {/* Setor Norte (-Z): Arquibancada Visitante */}
-      <MorumbisStraightStand
-        position={[0, 0, -(CORNER_CZ + 12.5)]}
-        rotationY={Math.PI}
-        spanWidth={CORNER_CX * 2}
-        sectorName="Arquibancada Norte"
-        subtitle={`Gol Norte • Visitante (${awayShort})`}
-        color={awayColor}
-        seatPalette={seatPalette}
-        concreteColor={concreteColor}
-        hasRoof={hasRoof}
-        roofColor={roofColor}
-        defaultLedColor={accentColor}
-        isSelectedSector={activeSector === 'Norte'}
-        isEventSector={eventSector === 'Norte'}
-        eventColor={eventColor}
-      />
-
-      {/* Setor Leste (+X): Cadeiras Centrais */}
-      <MorumbisStraightStand
-        position={[CORNER_CX + 12.5, 0, 0]}
-        rotationY={Math.PI / 2}
-        spanWidth={CORNER_CZ * 2}
-        sectorName="Setor Leste"
-        subtitle="Cadeiras Centrais"
-        color={accentColor}
-        seatPalette={seatPalette}
-        concreteColor={concreteColor}
-        hasRoof={hasRoof}
-        roofColor={roofColor}
-        defaultLedColor={accentColor}
-        isSelectedSector={activeSector === 'Leste'}
-        isEventSector={eventSector === 'Leste'}
-        eventColor={eventColor}
-      />
-
-      {/* Setor Oeste (-X): Camarote & Área Técnica */}
-      <MorumbisStraightStand
-        position={[-(CORNER_CX + 12.5), 0, 0]}
-        rotationY={-Math.PI / 2}
-        spanWidth={CORNER_CZ * 2}
-        sectorName="Setor Oeste"
-        subtitle={`Camarote ${stadiumLabel} & Tribuna`}
-        color="#f8fafc"
-        seatPalette={seatPalette}
-        concreteColor={concreteColor}
-        hasRoof={hasRoof}
-        roofColor={roofColor}
-        defaultLedColor={accentColor}
-        isSelectedSector={activeSector === 'Oeste'}
-        isEventSector={eventSector === 'Oeste'}
-        eventColor={eventColor}
-      />
-
-      {/* 4 Curvas contínuas */}
-      <MorumbisCornerBowl
-        centerX={CORNER_CX}
-        centerZ={CORNER_CZ}
-        startAngle={0}
-        endAngle={Math.PI / 2}
-        seatPalette={seatPalette}
-        concreteColor={concreteColor}
-        hasRoof={hasRoof}
-        roofColor={roofColor}
-      />
-      <MorumbisCornerBowl
-        centerX={CORNER_CX}
-        centerZ={-CORNER_CZ}
-        startAngle={Math.PI / 2}
-        endAngle={Math.PI}
-        seatPalette={seatPalette}
-        concreteColor={concreteColor}
-        hasRoof={hasRoof}
-        roofColor={roofColor}
-      />
-      <MorumbisCornerBowl
-        centerX={-CORNER_CX}
-        centerZ={-CORNER_CZ}
-        startAngle={Math.PI}
-        endAngle={(Math.PI * 3) / 2}
-        seatPalette={seatPalette}
-        concreteColor={concreteColor}
-        hasRoof={hasRoof}
-        roofColor={roofColor}
-      />
-      <MorumbisCornerBowl
-        centerX={-CORNER_CX}
-        centerZ={CORNER_CZ}
-        startAngle={(Math.PI * 3) / 2}
-        endAngle={Math.PI * 2}
-        seatPalette={seatPalette}
-        concreteColor={concreteColor}
-        hasRoof={hasRoof}
-        roofColor={roofColor}
-      />
-
-      {/* Telões 3D sincronizados no Norte e no Sul */}
-      <StadiumScoreboard3D
-        position={[0, 31.0, -94]}
-        rotationY={0}
-        matchState={matchState}
-        stadium={stadium}
-      />
-      <StadiumScoreboard3D
-        position={[0, 31.0, 94]}
-        rotationY={Math.PI}
-        matchState={matchState}
-        stadium={stadium}
-      />
-
-      <MatchBall isRunning={matchState.isRunning} activeAlert={matchState.activeAlert} />
-      <EventReaction3D activeAlert={matchState.activeAlert} />
     </group>
   );
 }
@@ -1004,37 +260,48 @@ function EventReaction3D({ activeAlert }) {
 }
 
 /**
- * Carregador preparado para futuro arquivo .glb externo do Morumbis via useGLTF.
+ * Carregador preparado para futuro arquivo .glb externo via useGLTF.
  */
 function ExternalStadiumGLTF({ url }) {
   const { scene } = useGLTF(url);
   return <primitive object={scene} />;
 }
 
-function StadiumModel({ stadiumModelUrl, selectedSeat, matchState, stadium }) {
+function StadiumModel({ stadiumModelUrl, selectedSeat, matchState, stadium, timeOfDay }) {
+  const procedural = (
+    <group>
+      <ProfessionalStadiumBowl
+        stadium={stadium}
+        selectedSeat={selectedSeat}
+        matchState={matchState}
+        timeOfDay={timeOfDay}
+      />
+      <StadiumScoreboard3D
+        position={[0, 30.5, -108.5]}
+        rotationY={0}
+        matchState={matchState}
+        stadium={stadium}
+      />
+      <StadiumScoreboard3D
+        position={[0, 30.5, 108.5]}
+        rotationY={Math.PI}
+        matchState={matchState}
+        stadium={stadium}
+      />
+      <MatchBall isRunning={matchState.isRunning} activeAlert={matchState.activeAlert} />
+      <EventReaction3D activeAlert={matchState.activeAlert} />
+    </group>
+  );
+
   if (stadiumModelUrl) {
     return (
-      <Suspense
-        fallback={
-          <MorumbisProceduralStadium
-            selectedSeat={selectedSeat}
-            matchState={matchState}
-            stadium={stadium}
-          />
-        }
-      >
+      <Suspense fallback={procedural}>
         <ExternalStadiumGLTF url={stadiumModelUrl} />
       </Suspense>
     );
   }
 
-  return (
-    <MorumbisProceduralStadium
-      selectedSeat={selectedSeat}
-      matchState={matchState}
-      stadium={stadium}
-    />
-  );
+  return procedural;
 }
 
 /**
@@ -1098,13 +365,13 @@ function SeatCameraController({ selectedSeat, resetLookSignal, debugMode, onCame
       const sensitivity = e.pointerType === 'touch' ? 0.0042 : 0.0032;
       targetLookOffsetRef.current.yaw = THREE.MathUtils.clamp(
         targetLookOffsetRef.current.yaw + dx * sensitivity,
-        -0.75,
-        0.75
+        -0.8,
+        0.8
       );
       targetLookOffsetRef.current.pitch = THREE.MathUtils.clamp(
         targetLookOffsetRef.current.pitch + dy * sensitivity,
-        -0.36,
-        0.42
+        -0.38,
+        0.45
       );
     };
 
@@ -1119,8 +386,8 @@ function SeatCameraController({ selectedSeat, resetLookSignal, debugMode, onCame
       e.preventDefault();
       desiredFovRef.current = THREE.MathUtils.clamp(
         desiredFovRef.current + e.deltaY * 0.02,
-        36,
-        64
+        38,
+        68
       );
     };
 
@@ -1149,7 +416,7 @@ function SeatCameraController({ selectedSeat, resetLookSignal, debugMode, onCame
     currentTargetRef.current.lerp(desiredTargetRef.current, posAlpha);
 
     const dist = currentPosRef.current.distanceTo(desiredPosRef.current);
-    const transitionLift = Math.min(dist * 0.06, 5.5);
+    const transitionLift = Math.min(dist * 0.055, 5.5);
 
     lookOffsetRef.current.yaw = THREE.MathUtils.lerp(
       lookOffsetRef.current.yaw,
@@ -1219,8 +486,11 @@ export default function StadiumScene({
   resetLookSignal,
   debugMode,
   onCameraDebugUpdate,
+  timeOfDay = 'day',
   stadiumModelUrl = null,
 }) {
+  const isDay = timeOfDay === 'day';
+
   return (
     <div className="scene-container">
       <Canvas
@@ -1230,36 +500,48 @@ export default function StadiumScene({
           position: selectedSeat.posicao,
           fov: selectedSeat.fov,
           near: 0.3,
-          far: 450,
+          far: 550,
         }}
-        gl={{ antialias: true }}
+        gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
       >
-        <color attach="background" args={['#07090f']} />
-        <fog attach="fog" args={['#07090f', 140, 320]} />
+        <color attach="background" args={[isDay ? '#38bdf8' : '#050914']} />
+        <fog attach="fog" args={[isDay ? '#bae6fd' : '#050914', 180, 420]} />
 
-        <ambientLight intensity={0.78} color="#e2e8f0" />
-        <hemisphereLight args={['#93c5fd', '#1e293b', 0.65]} />
-        <directionalLight
-          position={[48, 76, 38]}
-          intensity={1.75}
-          color="#fffbeb"
-          castShadow
-          shadow-mapSize-width={1024}
-          shadow-mapSize-height={1024}
-          shadow-camera-near={10}
-          shadow-camera-far={220}
-          shadow-camera-left={-75}
-          shadow-camera-right={75}
-          shadow-camera-top={75}
-          shadow-camera-bottom={-75}
+        <SkyDome timeOfDay={timeOfDay} />
+        <CityHorizon timeOfDay={timeOfDay} />
+
+        {/* Iluminação de estádio Dia Ensolarado vs Noite */}
+        <ambientLight intensity={isDay ? 0.85 : 0.45} color={isDay ? '#f0f9ff' : '#cbd5e1'} />
+        <hemisphereLight
+          args={[isDay ? '#7dd3fc' : '#60a5fa', isDay ? '#3f6212' : '#0f172a', isDay ? 0.75 : 0.4]}
         />
-        <pointLight position={[0, 42, 0]} intensity={1.2} distance={175} color="#f8fafc" />
+        <directionalLight
+          position={isDay ? [65, 95, 50] : [48, 76, 38]}
+          intensity={isDay ? 2.25 : 1.35}
+          color={isDay ? '#fffbeb' : '#e0f2fe'}
+          castShadow
+          shadow-mapSize-width={2048}
+          shadow-mapSize-height={2048}
+          shadow-camera-near={10}
+          shadow-camera-far={260}
+          shadow-camera-left={-95}
+          shadow-camera-right={95}
+          shadow-camera-top={115}
+          shadow-camera-bottom={-115}
+        />
+        <pointLight
+          position={[0, 48, 0]}
+          intensity={isDay ? 0.35 : 1.45}
+          distance={200}
+          color="#f8fafc"
+        />
 
         <StadiumModel
           stadiumModelUrl={stadiumModelUrl}
           selectedSeat={selectedSeat}
           matchState={matchState}
           stadium={stadium}
+          timeOfDay={timeOfDay}
         />
 
         <SeatCameraController

@@ -1,5 +1,10 @@
 /**
- * Configuração dos setores e assentos 3D, adaptável dinamicamente ao estádio selecionado no mapa.
+ * Configuração dos setores e assentos 3D calibrados para o anel oval concêntrico profissional.
+ *
+ * Geometria base:
+ * - Gramado: X ∈ [-34, 34] (68m), Z ∈ [-52.5, 52.5] (105m), Y = 0
+ * - Anel interno da pista: retas em |X| = 45.5 (Z ∈ [-27, 27]) e semicírculos (0, ±27) com R = 45.5
+ * - 3 anéis de arquibancada concêntricos com cadeiras 3D instanciadas, escadarias e acessos
  */
 
 export const SECTORS = [
@@ -35,64 +40,64 @@ export const SECTORS = [
 
 export const SEATS = [
   {
-    id: 'leste-intermediaria',
-    nome: 'Leste - Cadeira Intermediária',
-    setor: 'Leste',
-    nivel: 'Intermediária',
-    descricao: 'Visão clássica na linha do meio-campo no anel intermediário.',
-    posicao: [60, 11.2, 0],
-    alvo: [0, 0.5, 0],
-    fov: 50,
-  },
-  {
-    id: 'leste-superior',
-    nome: 'Leste - Arquibancada Superior',
-    setor: 'Leste',
-    nivel: 'Superior',
-    descricao: 'Visão tática panorâmica de todo o gramado e das arquibancadas.',
-    posicao: [74, 21.2, 12],
-    alvo: [0, 0, 0],
-    fov: 50,
-  },
-  {
     id: 'sul-arquibancada',
     nome: 'Sul - Arquibancada Mandante',
     setor: 'Sul',
     nivel: 'Superior',
-    descricao: 'Setor atrás do gol sul com a festa da torcida mandante.',
-    posicao: [0, 20.5, 89],
-    alvo: [0, 0.5, 4],
-    fov: 52,
+    descricao: 'Vista panorâmica clássica por trás do gol com o anel completo e torres.',
+    posicao: [0, 22.0, 103.5],
+    alvo: [0, 2.0, -4],
+    fov: 62,
   },
   {
     id: 'sul-terrea',
     nome: 'Sul - Cadeira Térrea',
     setor: 'Sul',
     nivel: 'Térrea',
-    descricao: 'Pertinho da meta sul e da borda do gramado.',
-    posicao: [0, 5.2, 66],
-    alvo: [0, 1.2, -10],
-    fov: 56,
+    descricao: 'Pertinho da pista e da meta sul com visão imersiva do gramado.',
+    posicao: [0, 5.4, 78.5],
+    alvo: [0, 1.4, -10],
+    fov: 58,
   },
   {
     id: 'sudeste-curva',
     nome: 'Curva Sudeste - Anel Médio',
     setor: 'Sul',
     nivel: 'Intermediária',
-    descricao: 'Perspectiva diagonal privilegiada na curva sudeste.',
-    posicao: [51.8, 11.4, 67.8],
-    alvo: [0, 0.5, 4],
-    fov: 52,
+    descricao: 'Perspectiva diagonal privilegiada na curva do anel intermediário.',
+    posicao: [43.5, 11.4, 70.5],
+    alvo: [0, 1.0, 2],
+    fov: 58,
+  },
+  {
+    id: 'leste-intermediaria',
+    nome: 'Leste - Cadeira Intermediária',
+    setor: 'Leste',
+    nivel: 'Intermediária',
+    descricao: 'Visão clássica de transmissão na linha do meio-campo.',
+    posicao: [61.5, 11.4, 0],
+    alvo: [0, 0.8, 0],
+    fov: 55,
+  },
+  {
+    id: 'leste-superior',
+    nome: 'Leste - Arquibancada Superior',
+    setor: 'Leste',
+    nivel: 'Superior',
+    descricao: 'Visão tática ampla de todo o gramado e das arquibancadas opostas.',
+    posicao: [76.5, 21.8, 10],
+    alvo: [0, 0.5, 0],
+    fov: 58,
   },
   {
     id: 'oeste-camarote',
     nome: 'Oeste - Camarote VIP',
     setor: 'Oeste',
     nivel: 'Camarote',
-    descricao: 'Tribuna elevada oeste acima dos bancos de reservas.',
-    posicao: [-59, 11.5, 0],
-    alvo: [0, 0.5, 0],
-    fov: 48,
+    descricao: 'Tribuna VIP oeste elevada acima dos bancos de reservas.',
+    posicao: [-61.0, 11.6, 0],
+    alvo: [0, 0.8, 0],
+    fov: 54,
   },
   {
     id: 'oeste-terrea',
@@ -100,23 +105,23 @@ export const SEATS = [
     setor: 'Oeste',
     nivel: 'Térrea',
     descricao: 'À altura da área técnica e dos bancos de reservas.',
-    posicao: [-46.5, 3.8, -10],
-    alvo: [2, 1.2, 0],
-    fov: 58,
+    posicao: [-48.5, 4.2, -10],
+    alvo: [2, 1.4, 0],
+    fov: 60,
   },
   {
     id: 'norte-visitante',
     nome: 'Norte - Setor Visitante',
     setor: 'Norte',
     nivel: 'Superior',
-    descricao: 'Anel superior atrás do gol norte, setor visitante.',
-    posicao: [0, 20.0, -88],
-    alvo: [0, 0.5, -4],
-    fov: 52,
+    descricao: 'Anel superior atrás do gol norte, mirando todo o estádio.',
+    posicao: [0, 21.8, -103.5],
+    alvo: [0, 2.0, 4],
+    fov: 62,
   },
 ];
 
-export const DEFAULT_SEAT_ID = 'leste-intermediaria';
+export const DEFAULT_SEAT_ID = 'sul-arquibancada';
 
 export function getSectorsForStadium(stadium) {
   const homeColor = stadium?.visual?.accentColor || '#dc2626';
@@ -161,14 +166,11 @@ export function getSeatsForStadium(stadium) {
   const awayName = stadium?.match?.away?.name || 'Visitante';
 
   return SEATS.map((seat) => {
-    const pos = seat.posicao;
-
     if (seat.id === 'sul-arquibancada') {
       return {
         ...seat,
         nome: `Sul - Arquibancada ${stadium?.match?.home?.shortName || 'Casa'}`,
-        descricao: `Coração da torcida do ${homeName} atrás do gol sul no ${stadium?.shortName || 'estádio'}.`,
-        posicao: pos,
+        descricao: `Vista ampla da arquibancada do ${homeName} atrás do gol sul no ${stadium?.shortName || 'estádio'}.`,
       };
     }
 
@@ -177,7 +179,6 @@ export function getSeatsForStadium(stadium) {
         ...seat,
         nome: `Norte - Setor ${stadium?.match?.away?.shortName || 'Visitante'}`,
         descricao: `Anel superior atrás do gol norte reservado para o ${awayName}.`,
-        posicao: pos,
       };
     }
 
@@ -185,13 +186,9 @@ export function getSeatsForStadium(stadium) {
       return {
         ...seat,
         nome: `Oeste - Camarote ${stadium?.shortName || 'VIP'}`,
-        posicao: pos,
       };
     }
 
-    return {
-      ...seat,
-      posicao: pos,
-    };
+    return seat;
   });
 }
